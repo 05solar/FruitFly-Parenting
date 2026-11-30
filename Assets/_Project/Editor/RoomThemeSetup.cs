@@ -60,10 +60,10 @@ namespace FruitFlyParenting.Editor
                 {
                     var rug=Model(stage==LifeStage.Infant ? "rugRounded":"rugRectangle",t,new Vector3(x,.04f,z),5.5f);
                     rug.transform.localScale=new Vector3(1,.4f,1.1f);
-                    foreach(var r in rug.GetComponentsInChildren<Renderer>())r.sharedMaterials=r.sharedMaterials.Select(_=>Materials[accent]).ToArray();
+                    foreach(var r in rug.GetComponentsInChildren<Renderer>())r.sharedMaterials=r.sharedMaterials.Select(_=>Materials[adult ? "DetailedWeave":accent]).ToArray();
                 }
             }
-            Box(t,"Centre runner",new Vector3(12,.02f,11),new Vector3(23.5f,.015f,2.7f),teen ? "TeenViolet":adult ? "Walnut":"Trim");
+            Box(t,"Centre runner",new Vector3(12,.02f,11),new Vector3(23.5f,.015f,2.7f),teen ? "TeenViolet":adult ? "DetailedWeave":"Trim");
             foreach(float z in new[]{9.62f,12.38f})Box(t,"Runner border",new Vector3(12,.035f,z),new Vector3(23.5f,.01f,.055f),adult ? "Ochre":accent);
             for(float x=4;x<24;x+=8)
             {
@@ -89,7 +89,9 @@ namespace FruitFlyParenting.Editor
 
         static void WallFurniture(Transform t,string name,Vector3 position,float width)
         {
-            var go=Model(name,t,position,width);var b=Bounds(go);
+            var go=Model(name,t,position,width);
+            if(DetailedModel(name,t)!=null && position.z>11)go.transform.localRotation=Quaternion.Euler(0,180,0);
+            var b=Bounds(go);
             if(b.size.z>.8f)go.transform.localScale=new Vector3(1,1,.8f/b.size.z);
             b=Bounds(go);
             var collider=go.AddComponent<BoxCollider>();collider.center=go.transform.InverseTransformPoint(b.center);
@@ -235,11 +237,17 @@ namespace FruitFlyParenting.Editor
         {
             var root=new GameObject("MiddleAge");var t=root.transform;
             var rug=Model("rugRounded",t,new Vector3(12,.02f,13),10);
-            foreach(var r in rug.GetComponentsInChildren<Renderer>())r.sharedMaterials=r.sharedMaterials.Select(_=>Materials["Walnut"]).ToArray();
+            foreach(var r in rug.GetComponentsInChildren<Renderer>())r.sharedMaterials=r.sharedMaterials.Select(_=>Materials["DetailedWeave"]).ToArray();
             var table=Model("table",t,new Vector3(12,0,13.5f),2.8f);var b=Bounds(table);
             table.transform.localScale=new Vector3(1,1.4f/b.size.y,1.3f/b.size.z);
             Model("chairCushion",t,new Vector3(10,0,11.5f),1f);
-            WallFurniture(t,"loungeSofaLong",new Vector3(7,0,15.4f),3.5f);
+            var sofa=Model("loungeSofaLong",t,new Vector3(7,0,15.4f),3.5f);
+            var sofaBounds=Bounds(sofa);var sofaCollider=sofa.AddComponent<BoxCollider>();
+            sofaCollider.center=sofa.transform.InverseTransformPoint(sofaBounds.center);sofaCollider.size=sofaBounds.size;
+            var coffee=Model("tableCoffee",t,new Vector3(7,0,13.25f),2.1f);
+            DetailedTabletop(t,new Vector3(7,Top(coffee),13.25f));
+            var coffeeBounds=Bounds(coffee);var coffeeCollider=coffee.AddComponent<BoxCollider>();
+            coffeeCollider.center=coffee.transform.InverseTransformPoint(coffeeBounds.center);coffeeCollider.size=coffeeBounds.size;
             WallFurniture(t,"bookcaseClosedWide",new Vector3(5,0,20.7f),3.5f);
             WallFurniture(t,"sideTableDrawers",new Vector3(17,0,14.5f),1.4f);
             Model("lampRoundTable",t,new Vector3(17,1.15f,14.5f),.65f);

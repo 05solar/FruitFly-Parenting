@@ -1,0 +1,154 @@
+{
+  "date": "2026-11-30",
+  "scope": [
+    "Young-adult furniture and woven rugs",
+    "Middle-age lounge, cabinet, dining table and coffee-table props",
+    "Adolescent counselling and parent-conversation seating"
+  ],
+  "assets": [
+    {
+      "id": "modern_arm_chair_01",
+      "author": "Vibrant Nordic",
+      "source": "https://polyhaven.com/a/modern_arm_chair_01",
+      "license": "CC0-1.0",
+      "triangles": 8916
+    },
+    {
+      "id": "modern_coffee_table_01",
+      "author": "Amin",
+      "source": "https://polyhaven.com/a/modern_coffee_table_01",
+      "license": "CC0-1.0",
+      "triangles": 4504
+    },
+    {
+      "id": "modern_wooden_cabinet",
+      "author": "Patrik Pangerl",
+      "source": "https://polyhaven.com/a/modern_wooden_cabinet",
+      "license": "CC0-1.0",
+      "triangles": 24976
+    },
+    {
+      "id": "sofa_02",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/sofa_02",
+      "license": "CC0-1.0",
+      "triangles": 2728
+    },
+    {
+      "id": "dining_table",
+      "author": "Aron \u0141yczek",
+      "source": "https://polyhaven.com/a/dining_table",
+      "license": "CC0-1.0",
+      "triangles": 1048
+    }
+  ],
+  "textile": "https://polyhaven.com/a/fabric_pattern_05",
+  "materials": {
+    "pipeline": "Unity URP Lit",
+    "maxTextureSize": 1024,
+    "mipmaps": true,
+    "gpuInstancing": true,
+    "maps": [
+      "sRGB albedo",
+      "normal",
+      "linear metallic + smoothness alpha",
+      "linear ambient occlusion"
+    ],
+    "conversion": "Preserved UVs/normals; respected glTF metallic/roughness factors; removed dining cloth on work desks"
+  },
+  "editorValidation": {
+    "result": "Passed",
+    "log": "Logs/Step14Project/Logs/detailed-furniture-build.log",
+    "uniqueActivityBays": 47,
+    "checks": [
+      "Bay dimensions and central aisle",
+      "Collider and navigation obstacle coverage",
+      "Idempotent installation",
+      "PBR material map completeness",
+      "Six rendered review views"
+    ]
+  },
+  "initialPlayMode": {
+    "passed": 17,
+    "failed": 2,
+    "results": "Logs/Step14Project/Logs/detailed-furniture-playmode.xml",
+    "testCorrections": [
+      "Updated stale blocked-preference dialogue expectation to the existing age-specific line",
+      "Assert compliance immediately after the fourth contact; the old extra 1.1-second wait allowed a nearby item visit to complete compliance before the assertion"
+    ]
+  },
+  "playMode": {
+    "result": "Passed",
+    "total": "19",
+    "passed": "19",
+    "failed": "0",
+    "skipped": "0",
+    "duration": "220.0092794"
+  },
+  "testResults": "Logs/Step14Project/Logs/detailed-furniture-playmode-final.xml",
+  "tests": [
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.ActualAutonomousChoicesAndTwoPushDepartures_ProducePreferenceDialogue",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.ExitAt59_OpensCorridorWithoutFlight_AndSnapshotCannotBeChanged",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.ExitAt60_FliesSmokesExtinguishesOnce_WithoutMovingCamera_ThenDrivesCorridorThree",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.LowTrust_FirstConversationRefusesButSecondApproachCanVisit",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.SavedNavMesh_IsOneConnectedFloor_AllThirteenSlotsReachable",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.ThirteenActualVisits_ApplyValuesAndTheftRecord_RecoveryDoesNotClearIt",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.UniformAndHiddenCostume_UseEntrySnapshotsOnly",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.WaitingWindow_ActualToolUseRestartsQuietPeriod",
+    "FruitFlyParenting.Tests.PlayMode.EndingIntegrationTests.DebtResponseChangesOnlyDialogue_AndQuietPeriodClosesOptionalChoices",
+    "FruitFlyParenting.Tests.PlayMode.EndingIntegrationTests.FullRun_PrologueThroughFourRoomsAndCorridors_ToEndingCardAndGallery",
+    "FruitFlyParenting.Tests.PlayMode.EndingIntegrationTests.GazeOpensGallery_SelectionsReuseActualRecaps_AndRestartClearsRun",
+    "FruitFlyParenting.Tests.PlayMode.EndingIntegrationTests.ThreeDistinctPresentations_KeepFinalState_AndLastFifteenSecondsQuiet",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.ActualExit_CapturesAllEndingInputsOnce_ShowsLastLetterAndChildOpeningDoor_ThenPersistsInMiddleAge",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.Gambling_DelaysLossUntilMontageEnds_ClosesOpenDoor_AndFinishesAcrossTenMinuteDeadline",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.LetterAndWorkshopRevisits_RecoverOnlyOnce_RecentContactPreventsAutonomousReconnect",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.LowTrust_ContactsPreserveOriginalActivityForFifteenSeconds_WithoutScoreOrPush",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.SavedNavMesh_IsOneConnectedFloor_AllThirteenSlotsReachable",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.ThirteenActualVisits_ApplyAllValuesAndFlags_WithoutRepeatedGamblingLoss",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.TrustAtThirtyUsesNormalContact_HighTrustComplianceReturnsToPreferenceChoice"
+  ],
+  "sourceSynchronization": {
+    "checked": 1002,
+    "differences": []
+  },
+  "build": {
+    "result": "Succeeded",
+    "target": "Windows64 PC/PCVR release",
+    "executable": "Builds/DetailedFurniture/FruitFlyParenting.exe",
+    "log": "Logs/Step14Project/Logs/detailed-furniture-build.log",
+    "manifest": "Builds/DetailedFurniture/build-manifest.json",
+    "artifactHashes": {
+      "FruitFlyParenting.exe": "af88b840e599661ac63fc10ae27ac77dd97cd46b44df8a7ce60eb0dcfacfc99e",
+      "FruitFlyParenting_Data/globalgamemanagers": "65044ae03ba55faa0d9e19555722718a14d52da3eacae766cf5097e50c73e658",
+      "FruitFlyParenting_Data/Managed/FruitFlyParenting.Game.dll": "7f0d443bbad02ed9b241146d97edc8c0fd4b01b8451a72667e997f9a62ebd79b"
+    }
+  },
+  "smoke": {
+    "source": "automated_smoke",
+    "log": "Logs/detailed-furniture-player.log",
+    "session": "PlaytestReports/detailed-furniture-smoke/20261130-045513-7e95a75f/run-045514-044-a2ba88/session.json",
+    "status": "closed",
+    "seconds": 42.9552688,
+    "focusedUnpausedSeconds": 0.0,
+    "scope": "Hidden-window process startup, desktop input initialization and graceful shutdown only; no player input or full gameplay in this smoke run",
+    "buildGuid": "c92fcaff4d5b497ba137f032b360cb8c",
+    "humanReview": "pending"
+  },
+  "screenshots": [
+    "docs/images/detailed-furniture-middleage-room.png",
+    "docs/images/detailed-furniture-middleage-seating.png",
+    "docs/images/detailed-furniture-youngadult-room.png",
+    "docs/images/detailed-furniture-youngadult_dinner.png",
+    "docs/images/detailed-furniture-youngadult_interview.png",
+    "docs/images/detailed-furniture-youngadult_letter.png"
+  ],
+  "screenshotScope": "Editor review cameras; ending review shows all scene props. Runtime ending variants and full traversal were covered separately by PlayMode integration tests.",
+  "vrHeadsetHardware": "Not tested",
+  "questPerformance": "Not measured; 1K maps and shared materials are preparation, not a measured frame-rate claim",
+  "rootXRSettings": "Preserved; build and tests used the existing isolated OpenXR project",
+  "reproduce": [
+    "python tools/prepare_detailed_furniture.py",
+    "FruitFlyParenting.Editor.DetailedFurnitureVerification.Prepare",
+    "FruitFlyParenting.Editor.DesktopBuildSetup.BuildDetailedFurniture"
+  ]
+}

@@ -12,6 +12,7 @@ namespace FruitFlyParenting.Wheelchair
         public Transform RightUpperArm, RightForearm, RightWrist;
         public Transform LeftFoot, RightFoot;
         public Renderer[] HeadRenderers;
+        public static readonly Vector3 ConsoleWristOffset = new Vector3(-.035f, .082f, -.115f);
         public Camera OwnerCamera { get; private set; }
         Transform joystick, rightGrip;
         Quaternion leftHandRest, rightHandRest;
@@ -22,7 +23,7 @@ namespace FruitFlyParenting.Wheelchair
             OwnerCamera = viewer; joystick = control; rightGrip = toolGrip;
             if (!initialized)
             {
-                leftHandRest = Quaternion.Inverse(transform.rotation) * LeftWrist.rotation;
+                leftHandRest = Quaternion.Inverse(control != null ? control.rotation : transform.rotation) * LeftWrist.rotation;
                 rightHandRest = Quaternion.Inverse(transform.rotation) * RightWrist.rotation;
                 initialized = true;
             }
@@ -54,7 +55,8 @@ namespace FruitFlyParenting.Wheelchair
             if (!initialized) return;
             if (joystick != null)
             {
-                Vector3 target = joystick.TransformPoint(new Vector3(0, .125f, -.075f));
+                Vector3 target = joystick.TransformPoint(ConsoleWristOffset);
+                Quaternion handRotation = joystick.rotation * leftHandRest;
                 // Tracked VR hands may leave the console; use their actual pose when available.
                 var device = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
                 var desktop = GetComponentInParent<DesktopControls>();
@@ -64,10 +66,12 @@ namespace FruitFlyParenting.Wheelchair
                 {
                     var origin = GetComponentInParent<WheelchairLocomotion>().GetComponentInChildren<Unity.XR.CoreUtils.XROrigin>();
                     target = origin.CameraFloorOffsetObject.transform.TransformPoint(position);
+                    if(device.TryGetFeatureValue(CommonUsages.deviceRotation,out Quaternion rotation))
+                        handRotation=origin.CameraFloorOffsetObject.transform.rotation*rotation*leftHandRest;
                 }
                 SolveArm(LeftUpperArm, LeftForearm, LeftWrist, target,
                     transform.TransformPoint(new Vector3(-.48f, .72f, .12f)));
-                LeftWrist.rotation = transform.rotation * leftHandRest;
+                LeftWrist.rotation = handRotation;
             }
             if (rightGrip != null)
             {

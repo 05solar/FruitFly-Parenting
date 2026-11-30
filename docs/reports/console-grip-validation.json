@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-30",
+  "change": "Closed left-hand grip around the console shaft, with joystick-relative wrist position and rotation.",
+  "pose": "Upright palm, curled index/middle/ring/pinky joints and opposed thumb; skeletal segment lengths preserved.",
+  "reviewImages": [
+    "docs/images/player-console-grip-close.png",
+    "docs/images/player-console-grip-top.png",
+    "docs/images/player-console-grip-tilted.png",
+    "docs/images/player-console-grip-first-person.png"
+  ],
+  "tests": {
+    "suite": "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests",
+    "passed": 8,
+    "failed": 0,
+    "durationSeconds": 11.5757932,
+    "result": "Logs/Step14Project/Logs/console-grip-playmode.xml"
+  },
+  "checks": [
+    "Wrist follows opposite maximum joystick tilts within 5 mm and 0.1 degrees",
+    "Arm lengths unchanged within 1 mm",
+    "Seated pelvis and feet remain in place",
+    "Owner camera position and exterior head rendering preserved",
+    "No character physics colliders or rigidbodies"
+  ],
+  "build": {
+    "result": "Succeeded",
+    "executable": "Builds/ConsoleGrip/FruitFlyParenting.exe",
+    "log": "Logs/Step14Project/Logs/console-grip-build.log",
+    "manifest": "Builds/ConsoleGrip/build-manifest.json"
+  },
+  "validationProject": "Logs/Step14Project (isolated OpenXR settings)",
+  "sourceDifferences": [
+    "Assets/_Project/Settings/URP-Default.asset",
+    "Assets/_Project/Art/ThirdParty/README.md",
+    "Assets/_Project/Resources/PlayerEquipment/ElectricBaton.prefab",
+    "Assets/_Project/Resources/PlayerEquipment/PoweredChair.prefab"
+  ],
+  "hardwareVrValidation": "not performed",
+  "sourceDifferenceNotes": {
+    "Assets/_Project/Settings/URP-Default.asset": "Unity-generated shader prefilter flags from isolated build; project settings retained.",
+    "Assets/_Project/Art/ThirdParty/README.md": "Documentation only.",
+    "Assets/_Project/Resources/PlayerEquipment/*.prefab": "BuildAndReview regenerated serialization IDs/order; named object transform multisets exactly match the root prefabs."
+  },
+  "startupSmoke": {
+    "result": "Passed",
+    "log": "Logs/console-grip-player-smoke.log",
+    "input": "desktop keyboard/mouse",
+    "exceptions": [],
+    "note": "OpenXR runtime unavailable on validation machine; desktop fallback initialized."
+  }
+}

@@ -55,6 +55,12 @@ namespace FruitFlyParenting.Editor
         [MenuItem("Fruit Fly Parenting/Build Flat HUD Player")]
         public static void BuildFlatHud() => BuildTo("Builds/FlatHUD");
 
+        [MenuItem("Fruit Fly Parenting/Build Detailed Furniture Player")]
+        public static void BuildDetailedFurniture() => BuildTo("Builds/DetailedFurniture");
+
+        [MenuItem("Fruit Fly Parenting/Build Console Grip Player")]
+        public static void BuildConsoleGrip() => BuildTo("Builds/ConsoleGrip");
+
         static void BuildTo(string output)
         {
             PlayerSettings.runInBackground = true;

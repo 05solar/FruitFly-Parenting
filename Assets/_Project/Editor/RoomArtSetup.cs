@@ -74,6 +74,7 @@ namespace FruitFlyParenting.Editor
             }
             PrepareActivityModels();
             PrepareThemeMaterials();
+            PrepareDetailedFurniture();
             foreach (var stage in new[]{LifeStage.Infant, LifeStage.Childhood, LifeStage.Adolescence, LifeStage.YoungAdult})
                 BuildDecor(stage);
             BuildCorridorDecor();
@@ -119,15 +120,33 @@ namespace FruitFlyParenting.Editor
 
         static GameObject Model(string name,Transform parent,Vector3 position,float width)
         {
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>(Source+name+".fbx");
+            var detailed = DetailedModel(name,parent);
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(detailed ?? Source+name+".fbx");
             if(source==null) throw new InvalidOperationException("Missing furniture: "+name);
             var wrapper=new GameObject(name); wrapper.transform.SetParent(parent,false);
             var model=Object.Instantiate(source,wrapper.transform,false);
+            if(detailed!=null)
+            {
+                // Sofa sits north of its coffee table; dining/work chairs face the table to +Z.
+                if(detailed.Contains("sofa_02"))
+                    model.transform.localRotation=Quaternion.Euler(0,180,0);
+                if(detailed.Contains("modern_arm_chair") && (parent.root.name=="adolescence_parents" || parent.root.name=="adolescence_counsel"))
+                    model.transform.localRotation=Quaternion.Euler(0,180,0);
+                // Match the seated scale to the 0.9m-wide miniature dining/work surfaces.
+                if(detailed.Contains("modern_arm_chair") && width<.5f)width=Mathf.Max(width,.38f);
+                if(detailed.Contains("modern_coffee_table"))model.transform.localRotation=Quaternion.Euler(0,90,0);
+                if(detailed.Contains("dining_table") && (name=="desk" || name=="deskCorner"))
+                    foreach(var child in model.GetComponentsInChildren<Transform>().Where(c=>c.name.Contains("DetailedCloth")).ToArray())
+                        Object.DestroyImmediate(child.gameObject);
+            }
             var bounds=Bounds(wrapper); float scale=width/Mathf.Max(bounds.size.x,bounds.size.z);
             model.transform.localScale*=scale;
             bounds=Bounds(wrapper);
             model.transform.position-=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z)-wrapper.transform.position;
             wrapper.transform.localPosition=position;
+            if(IsDetailedRoom(parent) && name.StartsWith("rug"))
+                foreach(var renderer in wrapper.GetComponentsInChildren<Renderer>())
+                    renderer.sharedMaterials=renderer.sharedMaterials.Select(_=>Materials["DetailedWeave"]).ToArray();
             return wrapper;
         }
         static Bounds Bounds(GameObject go)

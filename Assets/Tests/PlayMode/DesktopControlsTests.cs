@@ -161,7 +161,20 @@ namespace FruitFlyParenting.Tests.PlayMode
             Assert.That(foot.z,Is.InRange(.25f,.55f));
             Assert.That(Vector3.Angle(hip.position-knee.position,seated.LeftFoot.position-knee.position),Is.InRange(70,115));
             var joystick=chair.GetComponent<PlayerEquipmentArt>().Joystick;
-            Assert.That(Vector3.Distance(seated.LeftWrist.position,joystick.TransformPoint(new Vector3(0,.125f,-.075f))),Is.LessThan(.045f));
+            Assert.That(Vector3.Distance(seated.LeftWrist.position,joystick.TransformPoint(SeatedPlayerCharacter.ConsoleWristOffset)),Is.LessThan(.005f));
+            var consoleGripRotation=Quaternion.Inverse(joystick.rotation)*seated.LeftWrist.rotation;
+            float leftUpperLength=Vector3.Distance(seated.LeftUpperArm.position,seated.LeftForearm.position);
+            float leftForearmLength=Vector3.Distance(seated.LeftForearm.position,seated.LeftWrist.position);
+            // Check both ends of the console's tilt range without stretching the arm.
+            foreach(var tilt in new[] {new Vector3(16,0,-16),new Vector3(-16,0,16)})
+            {
+                joystick.localRotation=Quaternion.Euler(tilt);seated.UpdatePose();
+                Assert.That(Vector3.Distance(seated.LeftWrist.position,joystick.TransformPoint(SeatedPlayerCharacter.ConsoleWristOffset)),Is.LessThan(.005f));
+                Assert.That(Quaternion.Angle(Quaternion.Inverse(joystick.rotation)*seated.LeftWrist.rotation,consoleGripRotation),Is.LessThan(.1f),"Closed grip must follow the joystick tilt.");
+                Assert.That(Vector3.Distance(seated.LeftUpperArm.position,seated.LeftForearm.position),Is.EqualTo(leftUpperLength).Within(.001f));
+                Assert.That(Vector3.Distance(seated.LeftForearm.position,seated.LeftWrist.position),Is.EqualTo(leftForearmLength).Within(.001f));
+            }
+            joystick.localRotation=Quaternion.identity;seated.UpdatePose();
             Vector3 cameraPosition=Camera.main.transform.localPosition;
             float upperLength=Vector3.Distance(seated.RightUpperArm.position,seated.RightForearm.position);
             float forearmLength=Vector3.Distance(seated.RightForearm.position,seated.RightWrist.position);

@@ -67,8 +67,13 @@ namespace FruitFlyParenting.Editor
             foreach(string side in new[]{"L","R"})
             {
                 bool left=side=="L";var upper=Bone("UpperArm."+side);var lower=Bone("LowerArm."+side);var wrist=Bone("Wrist."+side);
-                SeatedPlayerCharacter.SolveArm(upper,lower,wrist,left ? new Vector3(-.23f,1.055f,.32f) : new Vector3(.28f,.875f,.315f),
+                SeatedPlayerCharacter.SolveArm(upper,lower,wrist,left ? new Vector3(-.23f,.93f,.395f)+SeatedPlayerCharacter.ConsoleWristOffset : new Vector3(.28f,.875f,.315f),
                     new Vector3(left ? -.45f : .45f,.75f,.12f));
+                if(left)
+                {
+                    PoseConsoleHand(wrist,Bone);
+                    continue;
+                }
                 var finger=Bone("Middle3."+side);
                 SeatedPlayerCharacter.Aim(wrist,finger,wrist.position+(left ? Vector3.forward : Vector3.left)*.12f);
                 Vector3 curlAxis=left ? Vector3.right : Vector3.forward;
@@ -89,6 +94,29 @@ namespace FruitFlyParenting.Editor
             PrefabUtility.SaveAsPrefabAsset(container,Root+"SeatedPlayer.prefab");Object.DestroyImmediate(container);
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             Debug.Log("SEATED_PLAYER_READY: Quaternius Casual Character, 5776 triangles, seated skeleton, separate first-person head.");
+        }
+
+        static void PoseConsoleHand(Transform wrist,Func<string,Transform> bone)
+        {
+            // Turn the palm toward the vertical shaft. Index is above pinky, rather than
+            // spreading the fingers across the top cap. Only joint rotations are changed.
+            Vector3 fingers=(bone("Middle2.L").position-wrist.position).normalized;
+            Vector3 indexSide=bone("Index2.L").position-bone("Pinky2.L").position;
+            Vector3 back=Vector3.Cross(fingers,indexSide).normalized;
+            var sourceFrame=Quaternion.LookRotation(fingers,back);
+            var gripFrame=Quaternion.LookRotation(Vector3.forward,Vector3.left);
+            wrist.rotation=gripFrame*Quaternion.Inverse(sourceFrame)*wrist.rotation;
+            foreach(string digit in new[]{"Index","Middle","Ring","Pinky"})
+                foreach(int joint in new[]{2,3,4})
+                {
+                    var knuckle=bone(digit+joint+".L");
+                    float curl=joint==2 ? 60:joint==3 ? 85:35;
+                    knuckle.rotation=Quaternion.AngleAxis(curl,Vector3.up)*knuckle.rotation;
+                }
+            Vector3 pivot=new Vector3(-.23f,.93f,.395f);
+            SeatedPlayerCharacter.Aim(bone("Thumb1.L"),bone("Thumb2.L"),pivot+new Vector3(.025f,.13f,-.015f));
+            SeatedPlayerCharacter.Aim(bone("Thumb2.L"),bone("Thumb3.L"),pivot+new Vector3(.015f,.095f,.02f));
+            var thumb=bone("Thumb3.L");thumb.rotation=Quaternion.AngleAxis(35,Vector3.up)*thumb.rotation;
         }
 
         static Material Material(string name,float[] rgba)
@@ -118,12 +146,21 @@ namespace FruitFlyParenting.Editor
             Capture(camera,"Logs/player-character-exterior.png");
             camera.transform.position=new Vector3(2.3f,1.1f,.7f);camera.transform.LookAt(new Vector3(0,.72f,.08f));
             Capture(camera,"Logs/player-character-side.png");
+            camera.fieldOfView=34;
+            camera.transform.position=new Vector3(-.62f,1.26f,.72f);camera.transform.LookAt(new Vector3(-.23f,1.015f,.39f));
+            Capture(camera,"Logs/player-console-grip-close.png",1200,1000);
+            camera.transform.position=new Vector3(-.05f,1.45f,.52f);camera.transform.LookAt(new Vector3(-.23f,1.015f,.39f));
+            Capture(camera,"Logs/player-console-grip-top.png",1200,1000);
+            var joystick=chair.transform.Find("Left Console/Joystick Pivot");
+            joystick.localRotation=Quaternion.Euler(16,0,-16);seated.UpdatePose();
+            Capture(camera,"Logs/player-console-grip-tilted.png",1200,1000);
+            joystick.localRotation=Quaternion.identity;seated.UpdatePose();
             foreach(var r in player.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 var mesh=new Mesh();r.BakeMesh(mesh);if(mesh.vertexCount==0)throw new Exception("Empty skinned character mesh");Object.DestroyImmediate(mesh);
             }
             if(player.GetComponentsInChildren<Collider>().Length!=0)throw new Exception("Character must not add physics colliders");
-            Debug.Log("SEATED_PLAYER_REVIEWED: exterior and side captures; no added colliders.");
+            Debug.Log("SEATED_PLAYER_REVIEWED: exterior, side and console grip captures; no added colliders.");
         }
 
         public static void Capture(Camera camera,string path,int width=1400,int height=1100)

@@ -54,10 +54,10 @@ namespace FruitFlyParenting.Room
         {
             RenderSettings.ambientMode=AmbientMode.Flat;
             Color ambient=stage==LifeStage.Infant ? new Color(.62f,.57f,.47f):stage==LifeStage.Childhood ? new Color(.52f,.64f,.68f):
-                stage==LifeStage.Adolescence ? new Color(.43f,.46f,.60f):new Color(.48f,.40f,.34f);
+                stage==LifeStage.Adolescence ? new Color(.43f,.46f,.60f):new Color(.54f,.53f,.50f);
             RenderSettings.ambientLight=Color.Lerp(ambient,ambient*.86f,progress);
             Color sun=stage==LifeStage.Infant ? new Color(1,.88f,.69f):stage==LifeStage.Childhood ? new Color(.88f,.96f,1):
-                stage==LifeStage.Adolescence ? new Color(.68f,.72f,1):new Color(1,.72f,.48f);
+                stage==LifeStage.Adolescence ? new Color(.68f,.72f,1):new Color(1,.88f,.72f);
             if(lights==null)lights=Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
             foreach(var light in lights)if(light!=null && light.type==LightType.Directional)
             {light.color=sun;light.intensity=stage==LifeStage.Adolescence ? .62f:.78f;}

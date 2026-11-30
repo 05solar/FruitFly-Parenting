@@ -138,7 +138,12 @@ namespace FruitFlyParenting.Tests.PlayMode
             receiver.ReceiveContact(PushSource.ElectricStick,Vector3.right,Time.time); Assert.IsFalse(receiver.Compliance.IsSuspended(Time.time)); Assert.AreEqual(2,receiver.Compliance.Score);
             yield return new WaitForSeconds(1.1f); receiver.Compliance.EnterRoom(); state.Relationship.AdjustTrust(100,"test"); state.Stats.ApplyDelta(StatType.Rebellion,100,"test");
             fly.enabled=true;
-            for(int i=0;i<4;i++) { receiver.ReceiveContact(PushSource.ElectricStick,Vector3.right,Time.time); yield return new WaitForSeconds(1.1f); }
+            for(int i=0;i<4;i++)
+            {
+                receiver.ReceiveContact(PushSource.ElectricStick,Vector3.right,Time.time);
+                // Check entry on the fourth contact, before a nearby visit can legitimately finish it.
+                if(i<3)yield return new WaitForSeconds(1.1f);
+            }
             Assert.IsTrue(fly.IsComplying); Assert.AreEqual(1,state.EventLog.Count(e=>e.eventType=="compliance_enter"));
             receiver.CompleteItemVisit(new ItemVisitContext(true,CoercionKind.None)); Assert.IsFalse(fly.IsComplying);
             fly.PickAndMoveToNext(); Assert.IsNotNull(fly.LastChoice); Assert.Greater(fly.LastChoice.Candidates.Count,1);

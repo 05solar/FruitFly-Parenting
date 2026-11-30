@@ -141,7 +141,7 @@ namespace FruitFlyParenting.Tests.PlayMode
                 yield return new WaitForSeconds(.6f); Hold();
             }
             Assert.AreEqual(2,teen.Narrative.BlockCount);
-            Assert.IsTrue(GameState.Current.EventLog.Any(e=>e.eventType=="blocked_preference" && e.payload.Contains("이번엔 내가 골라 볼게")));
+            Assert.IsTrue(GameState.Current.EventLog.Any(e=>e.eventType=="blocked_preference" && e.payload.Contains("왜 자꾸 막아? 내가 고를래.")));
         }
         [UnityTest] public IEnumerator WaitingWindow_ActualToolUseRestartsQuietPeriod()
         {

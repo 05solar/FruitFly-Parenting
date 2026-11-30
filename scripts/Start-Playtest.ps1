@@ -1,6 +1,6 @@
 param(
     [ValidateSet('observer','overprotective','rebellious','relationship')][string]$Style = 'observer',
-    [string]$BuildDirectory = (Join-Path (Split-Path $PSScriptRoot -Parent) 'Builds/FlatHUD')
+    [string]$BuildDirectory = (Join-Path (Split-Path $PSScriptRoot -Parent) 'Builds/ConsoleGrip')
 )
 $ErrorActionPreference = 'Stop'
 $playtestRoot = Split-Path $PSScriptRoot -Parent

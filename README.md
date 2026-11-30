@@ -15,6 +15,10 @@ prompts/
 
 Unity 프로젝트 본체는 이 루트의 `Assets/`, `Packages/`, `ProjectSettings/`에 있다.
 
+2026-11-30 콘솔 잡는 자세 수정: 왼손을 세워 엄지와 네 손가락이 조이스틱 봉을 감싸도록 조정했다. 손 위치와 회전은 조이스틱 기울기를 따라간다. [손 자세 미리보기](docs/images/player-console-grip-close.png), [검증 기록](docs/reports/console-grip-validation.json). 최신 Windows 실행 파일은 `Builds/ConsoleGrip/FruitFlyParenting.exe`이며 상세 가구 개선도 포함한다.
+
+2026-11-30 가구 재질 개선: 청년기·중년기와 청소년기 상담/부모 대화 자리에 Poly Haven CC0 가구 5종을 적용했다. 가죽 의자·소파, 원목 수납장, 돌 상판 커피 테이블, 천이 덮인 식탁을 사용하고 작업 책상에서는 천을 제거한다. 원본 UV와 노멀을 유지한 1K 색상·노멀·금속/매끄러움·음영 맵, 직물 러그와 러너를 연결했다. 청년기 조명은 재질의 색이 드러나도록 주황빛을 줄였다. [출처·라이선스](Assets/_Project/Art/ThirdParty/DetailedFurniture/License.txt), [중년기 가구](docs/images/detailed-furniture-middleage-seating.png), [청년기 식탁](docs/images/detailed-furniture-youngadult_dinner.png), [검증 기록](docs/reports/detailed-furniture-validation.json). 재생성: `python tools/prepare_detailed_furniture.py` → Unity 메뉴 `Fruit Fly Parenting/Art/Prepare Detailed Furniture`. 새 Windows 실행 파일은 `Builds/DetailedFurniture/FruitFlyParenting.exe`이며 이전 `FlatHUD` 빌드는 별도로 남긴다.
+
 2026-11-30 방·복도 아트 업데이트: Kenney Furniture Kit에서 수납장·주방·소파·조명 등 34종을 추가했다. 47개 활동 구역을 넓은 가구 묶음으로 재배치하고, 벽면 가구와 러그·천장 장식을 연결했다. 영유아기는 크림색 놀이방, 아동기는 청록색 학교·놀이터, 청소년기는 남색 저녁의 음악·공부방, 청년기는 벽돌·원목과 도시 창문이 있는 집·작업실로 구분한다. 중년기는 소파·책장·식탁과 해 질 녘 창문이 있는 거실이며 기존 엔딩 소품과 연출을 유지한다. 복도에는 다음 방의 색상, 벽 조명, 창문, 벤치, 식물을 적용했다. [원본 출처와 라이선스](Assets/_Project/Art/ThirdParty/README.md), [검증 기록](docs/reports/expanded-art-validation.json). 전체 재생성·렌더 검증: `FruitFlyParenting.Editor.ExpandedArtVerification.Prepare`.
 
 전동 휠체어·전기봉도 CC0 모델로 교체했다. 휠체어 왼쪽 앞에 조이스틱과 상태 표시 패널을 배치하여 기본 착석 시점에서 볼 수 있고, 방향키 또는 VR 왼손 스틱 입력에 따라 조이스틱이 기울어진다. PC의 전기봉은 오른쪽 시야에 보관되며 클릭하면 기존 접촉 방식으로 뻗는다. VR에서는 오른손 추적을 따른다. [에셋 출처](Assets/_Project/Art/ThirdParty/PlayerEquipment/License.txt), [착석 화면](docs/images/player-equipment-seated.png), [휠체어 외형](docs/images/player-equipment-exterior.png), [검증 기록](docs/reports/player-equipment-validation.json)을 참고한다. 에셋 재생성 메뉴는 `Fruit Fly Parenting/Art/Prepare Player Equipment`이다.
@@ -47,7 +51,7 @@ Unity 프로젝트 본체는 이 루트의 `Assets/`, `Packages/`, `ProjectSetti
 
 ## 현재 진행 상태 (2026-11-25)
 
-- **HUD·대사 수정:** 왼쪽 한 열의 작은 상태 막대에 현재값만 표시한다. 성장일지 상자·카드 배경·우측 상단 위치 표시는 제거했다. 상호작용 대사는 연령별 말투로 바꾸고 초파리 머리 위 작은 반투명 말풍선에 표시한다. 메뉴 명칭은 ‘설정’이다. [구현·검증](docs/ui-journal-design.md). 최신 실행 파일은 `Builds/FlatHUD/FruitFlyParenting.exe`다.
+- **HUD·대사 수정:** 왼쪽 한 열의 작은 상태 막대에 현재값만 표시한다. 성장일지 상자·카드 배경·우측 상단 위치 표시는 제거했다. 상호작용 대사는 연령별 말투로 바꾸고 초파리 머리 위 작은 반투명 말풍선에 표시한다. 메뉴 명칭은 ‘설정’이다. [구현·검증](docs/ui-journal-design.md). 최신 실행 파일은 `Builds/DetailedFurniture/FruitFlyParenting.exe`다.
 - **17단계 진행 중:** 아이 이름표·위치 안내, PC/XR별 조작 안내, 회복 물품 표시와 세이브가 분리된 플레이테스트 기록 도구를 추가했다. [실행 안내](docs/playtest-guide.md), [세션 양식](docs/playtest-log-template.md), [검증 보고](docs/playtest-validation.md). 실제 사람의 세 스타일 전체 완주·체감 평가·관계 중심 L=100 확인은 남아 있다.
 - **16단계 완료:** 씬 로드 없이 3,494회와 동일 조건 재실행을 약 130초에 검증했다. 14개 엔딩 모두 도달, 수치·중복 효과 위반 0건, 전체 로그 재현율 100%다. 도달 불가능했던 히든 엔딩의 신뢰 경로를 첫 자율 관계 방문 보상으로 보완했다. EditMode 259개와 PlayMode 76개를 검증했고, 성장 네 방의 FlyAgent 및 중년기 휠체어를 각각 5분 검사했다. [실행법·빈도표·수정 내용·검증 범위](docs/simulation-validation.md).
 - **PC 조작 추가(2026-11-25):** VR 기기가 없으면 방향키/WASD로 휠체어를 전후 이동·좌우 회전하고, 마우스 오른쪽 드래그로 시점을 조절한다. 가까운 아이에게는 왼쪽 버튼을 눌러 봉을 내밀 수 있다. 설정·엔딩 버튼은 마우스로 클릭하며 Esc는 마우스 잠금 해제다. VR 기기가 활성화되면 기존 왼손 스틱/오른손 봉으로 전환한다. 새 Windows 실행 파일은 `Builds/PC/FruitFlyParenting.exe`다. 프롤로그 60초 동안은 기존 연출대로 이동을 잠근다. 전체 PlayMode 74개 통과 후, 씬의 끊어진 참조를 정리하고 PC·편안함 통합 11개와 씬 감사 5개를 재검증했다. Windows 실행본은 기존 OpenXR/XRI 격리 프로젝트로 빌드했으며 루트 Meta XR 설정은 유지했다. [검증 범위](docs/reports/desktop-controls.json).

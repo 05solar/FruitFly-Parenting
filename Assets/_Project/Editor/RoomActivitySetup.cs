@@ -223,7 +223,9 @@ namespace FruitFlyParenting.Editor
                 var side=Model("kitchenCabinetDrawer",t,new Vector3(.62f,0,.2f),.4f);
                 Model(key=="job" ? "toaster":"kitchenBlender",t,new Vector3(.62f,Top(side),.2f),.18f);
                 Model("plantSmall1",t,new Vector3(-.6f,0,.2f),.28f);
-                Model("chairRounded",t,new Vector3(-.62f,0,-.35f),.26f);
+                if(IsDetailedRoom(t) && key=="dinner")
+                    Model("chairRounded",t,new Vector3(0,0,.46f),.26f).transform.localRotation=Quaternion.Euler(0,180,0);
+                else Model("chairRounded",t,new Vector3(-.62f,0,-.35f),.26f);
             }
             else if(new[]{"arcade","gambling","nightgame"}.Contains(key))
             {
