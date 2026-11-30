@@ -36,6 +36,7 @@ namespace FruitFlyParenting.Room
         public bool HasConfirmedCurrentStay => dwellTracker != null && dwellTracker.HasConfirmedVisit;
         public bool IsHesitating => dwellTracker != null && dwellTracker.IsHesitating;
         FlyAgent occupant;
+        bool insideTrigger, selectedForDwell, entryAllowed;
 
         // 슬롯 중심에는 가구가 있으므로, 상호작용 반경 안의 바닥 중 도달 가능한 점을 고른다.
         public bool TryGetNavigationPoint(Vector3 from, int agentTypeId, out Vector3 destination)
@@ -95,6 +96,7 @@ namespace FruitFlyParenting.Room
 
         void Update()
         {
+            if(!SelectNearestOccupiedSlot())return;
             bool confirmed = dwellTracker != null && dwellTracker.Tick(Time.deltaTime);
             if (!IsHesitating) occupant?.EndHesitation(this);
             if (confirmed)
@@ -119,17 +121,43 @@ namespace FruitFlyParenting.Room
         {
             var fly = other.GetComponentInParent<FlyAgent>();
             if (fly == null) return;
-            if (AllowEntry != null && !AllowEntry()) { dwellTracker?.OnExit(); return; }
             occupant = fly;
-            dwellTracker?.OnEnter();
-            if (IsHesitating) fly.BeginHesitation(this);
+            insideTrigger=true;
+            // A refused interaction still owns its physical space until the fly leaves;
+            // an overlapping neighbour must not start an unrelated visit during the refusal.
+            entryAllowed=AllowEntry == null || AllowEntry();
+            SelectNearestOccupiedSlot();
         }
 
         void OnTriggerExit(Collider other)
         {
             if (other.GetComponentInParent<FlyAgent>() == null) return;
+            insideTrigger=false;selectedForDwell=false;
             dwellTracker?.OnExit();
             occupant?.EndHesitation(this);
+            occupant=null;
+        }
+        bool SelectNearestOccupiedSlot()
+        {
+            bool selected=insideTrigger && occupant!=null;
+            if(selected && room!=null)
+            {
+                float distance=(occupant.transform.position-transform.position).sqrMagnitude;
+                foreach(var other in room.ItemSlots)
+                {
+                    if(other==this || !other.insideTrigger || other.occupant!=occupant || !other.isActiveAndEnabled)continue;
+                    float candidate=(occupant.transform.position-other.transform.position).sqrMagnitude;
+                    if(candidate<distance-.0001f || (Mathf.Abs(candidate-distance)<.0001f && string.CompareOrdinal(other.itemId,itemId)<0))
+                    {selected=false;break;}
+                }
+            }
+            if(selected!=selectedForDwell)
+            {
+                selectedForDwell=selected;
+                if(selected && entryAllowed){dwellTracker?.OnEnter();if(IsHesitating)occupant.BeginHesitation(this);}
+                else {dwellTracker?.OnExit();occupant?.EndHesitation(this);}
+            }
+            return selected && entryAllowed;
         }
         void ResetTracker() => dwellTracker = new ItemDwellTracker(minDwellSeconds,
             definition != null && definition.isExtreme ? extremeHesitationSeconds : 0f);

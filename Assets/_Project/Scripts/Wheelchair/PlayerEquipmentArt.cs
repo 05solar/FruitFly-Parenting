@@ -31,6 +31,14 @@ namespace FruitFlyParenting.Wheelchair
             var art = Instantiate(source,transform,false); art.name = ChairName;
             Joystick = art.transform.Find("Left Console/Joystick Pivot");
             neutralJoystick = Joystick.localRotation;
+            var character = Resources.Load<GameObject>("PlayerCharacter/SeatedPlayer");
+            SeatedPlayerCharacter seated = null;
+            if (character != null)
+            {
+                var player = Instantiate(character, transform, false);
+                player.name = "Seated Player";
+                seated = player.GetComponent<SeatedPlayerCharacter>();
+            }
             tool = GetComponentInChildren<LoveStickTool>(true);
             if (tool == null) return;
             var parent = tool.transform.parent;
@@ -38,6 +46,7 @@ namespace FruitFlyParenting.Wheelchair
             stickArt = Instantiate(baton,parent,false).transform;
             stickArt.name = "Electric Baton Art";
             arcs = stickArt.GetComponentsInChildren<LineRenderer>(true);
+            if (seated != null) seated.Configure(GetComponentInChildren<Unity.XR.CoreUtils.XROrigin>().Camera, Joystick, parent);
         }
         void OnEnable() => EventBus.ElectricShockVisual += Contact;
         void OnDisable() => EventBus.ElectricShockVisual -= Contact;

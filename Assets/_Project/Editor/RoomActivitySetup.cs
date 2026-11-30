@@ -189,11 +189,68 @@ namespace FruitFlyParenting.Editor
                 case "interview": var table=Model("table",t,Vector3.zero,.85f);Model("chairModernCushion",t,new Vector3(0,0,-.35f),.3f);Paper(t,new Vector3(0,Top(table),0));Model("pottedPlant",t,new Vector3(.4f,0,.3f),.22f);break;
                 default: Study(t,key);break;
             }
-            // Keep each diorama within its own interaction corner; runtime fits collision to these bounds.
-            var bounds=Bounds(root);float scale=Mathf.Min(1f,1.48f/Mathf.Max(bounds.size.x,bounds.size.z),1.72f/bounds.size.y);
+            EnrichActivity(t,key);
+            // Each bay contains related furniture and small props, fitted to the room at runtime.
+            var bounds=Bounds(root);float scale=Mathf.Min(1f,1.9f/Mathf.Max(bounds.size.x,bounds.size.z),1.8f/bounds.size.y);
             root.transform.localScale=Vector3.one*scale;
             bounds=Bounds(root);foreach(Transform child in root.transform)child.position-=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
             Save(root,"Items/"+id);
+        }
+
+        static void EnrichActivity(Transform t,string key)
+        {
+            if(new[]{"walk","park","dayoff","quit"}.Contains(key))
+            {
+                Model("benchCushionLow",t,new Vector3(.65f,0,-.25f),.55f);
+                Prop("Tree",t,new Vector3(-.65f,0,.35f),.42f);
+                Model("plantSmall3",t,new Vector3(.55f,0,.46f),.25f);
+            }
+            else if(new[]{"soccer","stadium","training","selection"}.Contains(key))
+            {
+                Model("bench",t,new Vector3(-.68f,0,0),.55f).transform.localRotation=Quaternion.Euler(0,90,0);
+                Model("cardboardBoxOpen",t,new Vector3(.66f,0,.25f),.27f);
+                for(int i=0;i<3;i++)Shape(t,"Spare training ball",PrimitiveType.Sphere,new Vector3(.65f,.09f,-.26f+i*.18f),Vector3.one*.16f,"Coral");
+            }
+            else if(new[]{"bed","hug","independence","parents","counsel"}.Contains(key))
+            {
+                var cabinet=Model("cabinetBedDrawer",t,new Vector3(.66f,0,.2f),.36f);
+                Model("lampRoundTable",t,new Vector3(.66f,Top(cabinet),.2f),.2f);
+                Model("rugRounded",t,new Vector3(0,.008f,0),1.7f);
+                Model("pillowLong",t,new Vector3(-.55f,.03f,-.3f),.35f);
+            }
+            else if(new[]{"birthday","dinner","family","snack","job"}.Contains(key))
+            {
+                var side=Model("kitchenCabinetDrawer",t,new Vector3(.62f,0,.2f),.4f);
+                Model(key=="job" ? "toaster":"kitchenBlender",t,new Vector3(.62f,Top(side),.2f),.18f);
+                Model("plantSmall1",t,new Vector3(-.6f,0,.2f),.28f);
+                Model("chairRounded",t,new Vector3(-.62f,0,-.35f),.26f);
+            }
+            else if(new[]{"arcade","gambling","nightgame"}.Contains(key))
+            {
+                Model("loungeSofaOttoman",t,new Vector3(-.6f,0,-.2f),.45f);
+                Model("speaker",t,new Vector3(.6f,0,.16f),.3f);
+                Model("rugSquare",t,new Vector3(0,.01f,0),1.55f);
+                if(key=="arcade")Prop("Arcade",t,new Vector3(.55f,0,.3f),.45f,10);
+            }
+            else if(new[]{"blocks","crawl","ball","hideout"}.Contains(key))
+            {
+                Model("bookcaseOpenLow",t,new Vector3(0,0,.65f),1.05f);
+                Model("bear",t,new Vector3(-.6f,.02f,-.3f),.28f);
+                Model("pillowBlueLong",t,new Vector3(.6f,.02f,-.3f),.33f);
+            }
+            else if(key=="stars")
+            {
+                Model("loungeDesignChair",t,new Vector3(-.6f,0,-.3f),.42f);
+                Model("plantSmall2",t,new Vector3(.6f,0,.25f),.3f);
+            }
+            else
+            {
+                var shelf=Model(key=="performance" ? "cabinetTelevision":"bookcaseOpenLow",t,new Vector3(.65f,0,.2f),.4f);
+                Model(key=="performance" ? "radio":"books",t,new Vector3(.65f,Top(shelf),.2f),.23f);
+                Model("pottedPlant",t,new Vector3(-.62f,0,.28f),.27f);
+                Model("rugRectangle",t,new Vector3(0,.012f,0),1.65f);
+                if(key=="studio" || key=="workshop")Model("chairDesk",t,new Vector3(-.6f,0,-.35f),.32f);
+            }
         }
     }
 }

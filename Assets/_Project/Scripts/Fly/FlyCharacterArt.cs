@@ -10,7 +10,23 @@ namespace FruitFlyParenting.Fly
     public sealed class FlyCharacterArt : MonoBehaviour
     {
         public const string VisualName="Fly Character Art";
-        public const float CharacterScale=1.6f;
+        public float CurrentBodyLength { get; private set; }
+        Vector3 prefabScale;
+        public static float BodyLength(LifeStage stage,float progress)
+        {
+            float start=stage==LifeStage.Infant ? 1.15f : stage==LifeStage.Childhood ? 1.4f :
+                stage==LifeStage.Adolescence ? 1.7f : stage==LifeStage.YoungAdult ? 2f : 2.25f;
+            float end=stage==LifeStage.Infant ? 1.4f : stage==LifeStage.Childhood ? 1.7f :
+                stage==LifeStage.Adolescence ? 2f : 2.25f;
+            return Mathf.Lerp(start,end,Mathf.SmoothStep(0,1,Mathf.Clamp01(progress)));
+        }
+        public void RefreshGrowth()
+        {
+            if(Visual==null)return;
+            CurrentBodyLength=BodyLength(VisualStage,actor!=null ? actor.GrowthProgress : 0);
+            float sourceLength=VisualStage==LifeStage.Infant ? .65f : VisualStage==LifeStage.Childhood ? .75f : VisualStage==LifeStage.Adolescence ? .82f : .9f;
+            Visual.localScale=prefabScale*(CurrentBodyLength/sourceLength);
+        }
         public Transform Visual { get; private set; }
         public LifeStage VisualStage { get; private set; }
         FlyAgent actor;
@@ -53,7 +69,7 @@ namespace FruitFlyParenting.Fly
                 if(!storyEffect)r.enabled=false;
             }
             Visual=Instantiate(prefab,parent,false).transform;Visual.name=VisualName;
-            Visual.localScale*=CharacterScale;
+            prefabScale=Visual.localScale;RefreshGrowth();
             Visual.localPosition=new Vector3(0,floorY,0);restPosition=Visual.localPosition;
             if(stage==LifeStage.MiddleAge)Visual.localRotation=Quaternion.Euler(0,180,0);
             wings=Visual.GetComponentsInChildren<Transform>(true).Where(t=>t.name.StartsWith("Wing Pivot")).ToArray();
@@ -72,6 +88,7 @@ namespace FruitFlyParenting.Fly
         void LateUpdate()
         {
             if(Visual==null || Time.timeScale<=0)return;
+            RefreshGrowth();
             float speed=navigation!=null && navigation.enabled && navigation.isOnNavMesh ? navigation.velocity.magnitude : 0;
             bool flying=flightSignal!=null && flightSignal.gameObject.activeSelf;
             float phase=Time.time*(flying ? 24 : speed>.05f ? 18 : 5);

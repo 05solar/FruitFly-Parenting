@@ -73,8 +73,11 @@ namespace FruitFlyParenting.Editor
                 importer.SaveAndReimport();
             }
             PrepareActivityModels();
+            PrepareThemeMaterials();
             foreach (var stage in new[]{LifeStage.Infant, LifeStage.Childhood, LifeStage.Adolescence, LifeStage.YoungAdult})
                 BuildDecor(stage);
+            BuildCorridorDecor();
+            BuildEndingDecor();
             foreach (var guid in AssetDatabase.FindAssets("t:ItemDefinition", new[]{"Assets/_Project/ScriptableObjects/Items"}))
             {
                 var item = AssetDatabase.LoadAssetAtPath<FruitFlyParenting.Data.ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
@@ -96,51 +99,7 @@ namespace FruitFlyParenting.Editor
 
         static void BuildItem(string id) => BuildActivityItem(id);
 
-        static void BuildDecor(LifeStage stage)
-        {
-            var root = new GameObject(stage.ToString());
-            string accent = stage == LifeStage.Infant ? "Sage" : stage == LifeStage.Childhood ? "Blue" : stage == LifeStage.Adolescence ? "Slate" : "Ochre";
-            // Narrow trim hugs the wall; all freestanding gameplay obstacles remain the originals.
-            foreach (float z in new[]{.025f,21.975f})
-            {
-                Box(root.transform,"Lower wall",new Vector3(12,.73f,z),new Vector3(24,1.46f,.035f),accent);
-                Box(root.transform,"Chair rail",new Vector3(12,1.48f,z),new Vector3(24,.09f,.07f),"Trim");
-                Box(root.transform,"Skirting",new Vector3(12,.1f,z),new Vector3(24,.2f,.07f),"Trim");
-                Box(root.transform,"Cornice",new Vector3(12,5.85f,z),new Vector3(24,.17f,.12f),"Trim");
-                for (int x=1;x<24;x+=2) Box(root.transform,"Panel seam",new Vector3(x,.72f,z < 1 ? .05f : 21.95f),new Vector3(.045f,1.32f,.025f),"Trim");
-            }
-            foreach (float x in new[]{.025f,23.975f}) foreach (float z in new[]{4.7f,17.3f})
-            {
-                Box(root.transform,"Side panel",new Vector3(x,.73f,z),new Vector3(.035f,1.46f,9.4f),accent);
-                Box(root.transform,"Side rail",new Vector3(x,1.48f,z),new Vector3(.07f,.09f,9.4f),"Trim");
-                Box(root.transform,"Side skirting",new Vector3(x,.1f,z),new Vector3(.07f,.2f,9.4f),"Trim");
-            }
-            foreach(float x in new[]{0f,24f})
-                Box(root.transform,"Door lintel",new Vector3(x,4.75f,11),new Vector3(.25f,2.5f,3),"Plaster");
-            foreach (float x in new[]{5f,12f,19f}) Window(root.transform,x,accent,stage);
-            for(int i=0;i<3;i++)
-            {
-                float x=7+i*5;
-                Box(root.transform,"Picture frame",new Vector3(x,3,.075f),new Vector3(2.2f,2.6f,.12f),"wood");
-                Box(root.transform,"Picture paper",new Vector3(x,3,.15f),new Vector3(1.94f,2.34f,.035f),"Trim");
-                Shape(root.transform,"Graphic circle",PrimitiveType.Sphere,new Vector3(x-.28f,3.4f,.19f),new Vector3(.7f,.7f,.025f),"Ochre");
-                Box(root.transform,"Graphic landscape",new Vector3(x+.12f,2.75f,.18f),new Vector3(1.55f,.6f,.025f),accent);
-            }
-            // Flat rugs and ceiling fittings decorate open space without blocking navigation.
-            var rug = Model("rugRectangle",root.transform,new Vector3(12,.012f,11),5.6f);
-            foreach (var renderer in rug.GetComponentsInChildren<Renderer>()) renderer.sharedMaterials = renderer.sharedMaterials.Select(_=>Materials[accent]).ToArray();
-            var rug2 = Model("rugRound",root.transform,new Vector3(6,.012f,8),2.5f);
-            foreach (var renderer in rug2.GetComponentsInChildren<Renderer>()) renderer.sharedMaterials = renderer.sharedMaterials.Select(_=>Materials["Rug"]).ToArray();
-            foreach(float x in new[]{6f,18f})
-            {
-                Box(root.transform,"Pendant cord",new Vector3(x,5.35f,11),new Vector3(.025f,1.2f,.025f),"metalDark");
-                Shape(root.transform,"Pendant shade",PrimitiveType.Cylinder,new Vector3(x,4.8f,11),new Vector3(.9f,.18f,.9f),"Trim");
-                Shape(root.transform,"Pendant diffuser",PrimitiveType.Cylinder,new Vector3(x,4.61f,11),new Vector3(.82f,.01f,.82f),"lamp");
-            }
-            Box(root.transform,"Ceiling",new Vector3(12,6.05f,11),new Vector3(24,.1f,22),"Plaster");
-            CombineBoxes(root);
-            Save(root,"Decor/"+stage);
-        }
+        static void BuildDecor(LifeStage stage) => BuildThemedDecor(stage);
 
         static void Window(Transform parent,float x,string accent,LifeStage stage)
         {

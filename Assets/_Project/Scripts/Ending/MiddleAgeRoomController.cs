@@ -47,6 +47,7 @@ namespace FruitFlyParenting.Ending
         void OnDisable() { if(entrance!=null) entrance.Entering-=Begin; }
         void Start()
         {
+            Room.RoomArt.ApplyEnding(transform);
             Fly.FlyCharacterArt.InstallEnding(child);
             if(companions!=null)foreach(Transform companion in companions.transform)Fly.FlyCharacterArt.InstallEnding(companion.gameObject);
             if(standalone) { entrance.Prepare(); entrance.Enter(); }

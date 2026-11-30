@@ -61,8 +61,8 @@ namespace FruitFlyParenting.Editor
                 cap.transform.localRotation=Quaternion.Euler(0,0,90);
                 Shape("Arm pad",t,PrimitiveType.Cube,new Vector3(side*.277f,.72f,.08f),new Vector3(.105f,.055f,.4f),"Graphite");
             }
-            Rod("Console support",t,new Vector3(-.28f,.70f,.25f),new Vector3(-.26f,.89f,.52f),.025f,"Metal");
-            var console=new GameObject("Left Console").transform;console.SetParent(t,false);console.localPosition=new Vector3(-.26f,.9f,.55f);
+            Rod("Console support",t,new Vector3(-.28f,.70f,.25f),new Vector3(-.23f,.86f,.30f),.025f,"Metal");
+            var console=new GameObject("Left Console").transform;console.SetParent(t,false);console.localPosition=new Vector3(-.23f,.87f,.33f);
             Shape("Console lower shell",console,PrimitiveType.Cube,Vector3.zero,new Vector3(.215f,.07f,.29f),"Teal");
             Shape("Console top",console,PrimitiveType.Cube,new Vector3(0,.038f,0),new Vector3(.2f,.025f,.275f),"Graphite");
             var pivot=new GameObject("Joystick Pivot").transform;pivot.SetParent(console,false);pivot.localPosition=new Vector3(0,.06f,.065f);

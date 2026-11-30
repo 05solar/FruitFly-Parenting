@@ -1,0 +1,168 @@
+{
+  "date": "2026-11-30",
+  "assets": {
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0 1.0",
+    "additionalModels": 34,
+    "modelPaths": [
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/benchCushionLow.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/bookcaseClosedDoors.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/bookcaseClosedWide.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/cabinetBedDrawer.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/cabinetTelevision.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/cabinetTelevisionDoors.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/ceilingFan.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/chairRounded.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/coatRackStanding.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/kitchenBlender.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/kitchenCabinet.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/kitchenCabinetDrawer.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/kitchenCabinetUpperDouble.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/kitchenFridgeSmall.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/kitchenMicrowave.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/kitchenSink.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/kitchenStoveElectric.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/lampSquareCeiling.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/lampWall.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/loungeDesignChair.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/loungeDesignSofa.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/loungeSofaCorner.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/loungeSofaLong.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/loungeSofaOttoman.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/pillowBlueLong.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/pillowLong.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/plantSmall3.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/rugRounded.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/rugSquare.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/sideTableDrawers.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/tableCoffeeGlass.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/televisionVintage.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/toaster.fbx",
+      "Assets/_Project/Art/ThirdParty/KenneyFurniture/washerDryerStacked.fbx"
+    ],
+    "activityGroupings": 47
+  },
+  "roomThemes": {
+    "Infant": "Cream, sage and peach nursery",
+    "Childhood": "Teal school and playground",
+    "Adolescence": "Indigo evening music and study room",
+    "YoungAdult": "Brick and walnut city home and office",
+    "MiddleAge": "Dusk living room, preserving ending props and lighting"
+  },
+  "corridors": {
+    "count": 4,
+    "details": [
+      "Windows and destination-specific views",
+      "Wood frames and wall panels",
+      "Sconces and ceiling strips",
+      "Benches and plants"
+    ],
+    "minimumClearLaneMetres": 2.6
+  },
+  "flyBodyLengthMetres": {
+    "Infant": [
+      1.15,
+      1.4
+    ],
+    "Childhood": [
+      1.4,
+      1.7
+    ],
+    "Adolescence": [
+      1.7,
+      2
+    ],
+    "YoungAdult": [
+      2,
+      2.25
+    ],
+    "MiddleAge": [
+      2.25,
+      2.25
+    ]
+  },
+  "growth": "SmoothStep of actual room timeline; paused with game; continuous across stages; actor collider and navigation scale preserved",
+  "layout": {
+    "maximumFurnitureScale": 2.5,
+    "groupBoundsMetresXYZ": [
+      3.8,
+      3.45,
+      3.4
+    ],
+    "centralAisleMetres": 3.5,
+    "navigation": "Rebuilt on room activation from final static colliders; discard isolated regions below 8 square metres; 512-voxel tile size",
+    "interaction": "Only nearest occupied slot receives dwell time; refused slot retains its space until exit"
+  },
+  "editorValidation": {
+    "result": "Passed",
+    "log": "Logs/Step14Project/Logs/expanded-art-setup-complete.log",
+    "checks": [
+      "47 bounded groupings",
+      "Furniture collider coverage",
+      "Room margins and central aisle",
+      "Idempotent art installation",
+      "Corridor clearance",
+      "Materials and rendered previews"
+    ]
+  },
+  "playMode": {
+    "result": "Passed",
+    "total": "21",
+    "passed": "21",
+    "failed": "0",
+    "duration": "92.0412529"
+  },
+  "testResults": "Logs/Step14Project/Logs/expanded-art-validated.xml",
+  "tests": [
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.ExitAt60_FliesSmokesExtinguishesOnce_WithoutMovingCamera_ThenDrivesCorridorThree",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.LowTrust_FirstConversationRefusesButSecondApproachCanVisit",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.SavedNavMesh_IsOneConnectedFloor_AllThirteenSlotsReachable",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.ThirteenActualVisits_ApplyValuesAndTheftRecord_RecoveryDoesNotClearIt",
+    "FruitFlyParenting.Tests.PlayMode.AdolescenceRoomIntegrationTests.UniformAndHiddenCostume_UseEntrySnapshotsOnly",
+    "FruitFlyParenting.Tests.PlayMode.ChildhoodRoomIntegrationTests.AllTwelveActualVisits_StackTrainingButNeverRepeatExtremeTrustOrRebellion",
+    "FruitFlyParenting.Tests.PlayMode.ChildhoodRoomIntegrationTests.ConnectedNavMesh_AllSlotsReachable_AndAgentCrossesClassroomPlayground",
+    "FruitFlyParenting.Tests.PlayMode.ChildhoodRoomIntegrationTests.CorridorTwo_ActualDrivePreservesStressSnapshotsAndShowsAirplaneMemory",
+    "FruitFlyParenting.Tests.PlayMode.ChildhoodRoomIntegrationTests.ExtremeHesitation_StopsMotionWithoutReplacingChoice_ThenAllowsPhysicalPush",
+    "FruitFlyParenting.Tests.PlayMode.CorridorIntegrationTests.Observe_DriveCorridor_ThenEnterNextRoom_WithoutSceneLoadOrCameraJump",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.MouseToolMakesOnePhysicalContactPerPress",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.SeatedCharacterStaysOnChairAndPreservesTrackedView",
+    "FruitFlyParenting.Tests.PlayMode.EndingIntegrationTests.ThreeDistinctPresentations_KeepFinalState_AndLastFifteenSecondsQuiet",
+    "FruitFlyParenting.Tests.PlayMode.InfantRoomIntegrationTests.DownloadedFlyArt_CoversGrowthStages_PreservesPhysics_AndKeepsDialogueAboveWings",
+    "FruitFlyParenting.Tests.PlayMode.InfantRoomIntegrationTests.FlyGrowsWithRoomTime_PausesWithGame_AndKeepsGrowthBetweenStages",
+    "FruitFlyParenting.Tests.PlayMode.InfantRoomIntegrationTests.NineSavedItems_ApplyExactEffectsOnce_AndCheckpointEveryFirstVisit",
+    "FruitFlyParenting.Tests.PlayMode.InfantRoomIntegrationTests.TabletRoutes_AreConnected_AndTraversableWithoutFurniturePenetration",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.ActualExit_CapturesAllEndingInputsOnce_ShowsLastLetterAndChildOpeningDoor_ThenPersistsInMiddleAge",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.LowTrust_ContactsPreserveOriginalActivityForFifteenSeconds_WithoutScoreOrPush",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.SavedNavMesh_IsOneConnectedFloor_AllThirteenSlotsReachable",
+    "FruitFlyParenting.Tests.PlayMode.YoungAdultRoomIntegrationTests.ThirteenActualVisits_ApplyAllValuesAndFlags_WithoutRepeatedGamblingLoss"
+  ],
+  "sourceSynchronization": {
+    "checked": 673,
+    "differences": []
+  },
+  "build": "Succeeded: Windows64 PC/PCVR release",
+  "buildLog": "Logs/Step14Project/Logs/expanded-art-build.log",
+  "settings": "Original scene files and root XR settings preserved; tests and build use isolated OpenXR project",
+  "vrHeadsetHardware": "Not tested",
+  "runtimePreview": {
+    "processId": 310412,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "log": "Logs/expanded-art-player.log",
+    "screenshot": "docs/images/expanded-art-running.png"
+  },
+  "screenshots": [
+    "docs/images/theme-01_Infant.png",
+    "docs/images/theme-03_Childhood.png",
+    "docs/images/theme-04_Adolescence.png",
+    "docs/images/theme-05_YoungAdult.png",
+    "docs/images/theme-06_MiddleAge.png",
+    "docs/images/corridor-Childhood.png",
+    "docs/images/corridor-Adolescence.png",
+    "docs/images/corridor-YoungAdult.png",
+    "docs/images/corridor-MiddleAge.png",
+    "docs/images/fly-growth.png"
+  ]
+}

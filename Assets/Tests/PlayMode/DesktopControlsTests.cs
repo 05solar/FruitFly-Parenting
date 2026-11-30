@@ -144,6 +144,49 @@ namespace FruitFlyParenting.Tests.PlayMode
             RenderTexture.active=previous;camera.targetTexture=oldTarget;camera.aspect=oldAspect;
             Object.Destroy(image);Object.Destroy(target);
         }
+        [UnityTest] public IEnumerator SeatedCharacterStaysOnChairAndPreservesTrackedView()
+        {
+            var seated=chair.GetComponentInChildren<SeatedPlayerCharacter>();
+            Assert.That(seated,Is.Not.Null);
+            Assert.That(seated.GetComponentsInChildren<Collider>(),Is.Empty);
+            Assert.That(seated.GetComponentsInChildren<Rigidbody>(),Is.Empty);
+            Assert.That(seated.OwnerCamera,Is.EqualTo(Camera.main));
+            var bones=seated.GetComponentsInChildren<Transform>();
+            var hip=bones.First(t=>t.name=="UpperLeg.L");
+            var knee=bones.First(t=>t.name=="LowerLeg.L");
+            var pelvis=chair.transform.InverseTransformPoint(hip.position);
+            var foot=chair.transform.InverseTransformPoint(seated.LeftFoot.position);
+            Assert.That(pelvis.y,Is.InRange(.55f,.65f),"Pelvis must sit on the cushion.");
+            Assert.That(foot.y,Is.InRange(.07f,.19f),"Shoes must sit at the footplates.");
+            Assert.That(foot.z,Is.InRange(.25f,.55f));
+            Assert.That(Vector3.Angle(hip.position-knee.position,seated.LeftFoot.position-knee.position),Is.InRange(70,115));
+            var joystick=chair.GetComponent<PlayerEquipmentArt>().Joystick;
+            Assert.That(Vector3.Distance(seated.LeftWrist.position,joystick.TransformPoint(new Vector3(0,.125f,-.075f))),Is.LessThan(.045f));
+            Vector3 cameraPosition=Camera.main.transform.localPosition;
+            float upperLength=Vector3.Distance(seated.RightUpperArm.position,seated.RightForearm.position);
+            float forearmLength=Vector3.Distance(seated.RightForearm.position,seated.RightWrist.position);
+            InputSystem.QueueStateEvent(keys,new KeyboardState(Key.UpArrow));yield return new WaitForSeconds(.3f);
+            InputSystem.QueueStateEvent(keys,new KeyboardState());yield return null;yield return null;
+            Assert.That(Vector3.Distance(pelvis,chair.transform.InverseTransformPoint(hip.position)),Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(foot,chair.transform.InverseTransformPoint(seated.LeftFoot.position)),Is.LessThan(.001f));
+            InputSystem.QueueStateEvent(mouse,new MouseState {position=new Vector2(Screen.width*.75f,Screen.height*.6f)}.WithButton(MouseButton.Left));
+            yield return new WaitForSeconds(.45f);
+            Assert.That(Vector3.Distance(seated.RightUpperArm.position,seated.RightForearm.position),Is.EqualTo(upperLength).Within(.001f));
+            Assert.That(Vector3.Distance(seated.RightForearm.position,seated.RightWrist.position),Is.EqualTo(forearmLength).Within(.001f));
+            Assert.That(Camera.main.transform.localPosition,Is.EqualTo(cameraPosition));
+            InputSystem.QueueStateEvent(mouse,new MouseState());yield return null;
+            // Capture an actual downward owner-camera view; head must never fill the screen.
+            var camera=Camera.main;var oldRotation=camera.transform.localRotation;var oldAspect=camera.aspect;
+            camera.transform.localRotation=Quaternion.Euler(48,0,0);
+            var target=new RenderTexture(1600,900,24);camera.targetTexture=target;camera.aspect=1600f/900;
+            yield return null;camera.Render();var previous=RenderTexture.active;RenderTexture.active=target;
+            var image=new Texture2D(1600,900,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();
+            System.IO.File.WriteAllBytes("Logs/player-character-first-person.png",image.EncodeToPNG());
+            RenderTexture.active=previous;camera.targetTexture=null;camera.aspect=oldAspect;camera.transform.localRotation=oldRotation;
+            Object.Destroy(image);Object.Destroy(target);
+            Assert.That(seated.HeadRenderers.All(r=>r.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.On),Is.True,"Restore head for exterior cameras.");
+        }
+
         [UnityTest] public IEnumerator RightDragLooksWithoutSteeringAndEscapeReleasesMouse()
         {
             var camera=Camera.main; var body=chair.transform.rotation; var view=camera.transform.localRotation;

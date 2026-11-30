@@ -110,7 +110,7 @@ namespace FruitFlyParenting.Wheelchair
                 var ray = InteractionRay(viewer);
                 var grip = viewer.transform.position + viewer.transform.right * .25f - viewer.transform.up * .3f;
                 var direction = (ray.GetPoint(1.3f) - grip).normalized;
-                var idleGrip = viewer.transform.position + viewer.transform.right * .28f - viewer.transform.up * .33f + viewer.transform.forward * .38f;
+                var idleGrip = viewer.transform.position + viewer.transform.right * .23f - viewer.transform.up * .33f + viewer.transform.forward * .28f;
                 var idleDirection = (viewer.transform.forward + viewer.transform.up * .55f - viewer.transform.right * .12f).normalized;
                 float blend = Mathf.Clamp01(reach / .15f);
                 hand.SetPositionAndRotation(Vector3.Lerp(idleGrip, grip + direction * reach, blend),

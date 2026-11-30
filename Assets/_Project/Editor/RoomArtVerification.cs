@@ -38,7 +38,7 @@ namespace FruitFlyParenting.Editor
                     RoomArt.Apply(room);
                     var art=room.transform.Find(RoomArt.RootName);
                     if(art==null) throw new Exception("Missing room art: "+room.name);
-                    if(colliders!=room.GetComponentsInChildren<Collider>(true).Length) throw new Exception("Art changed collision");
+                    if(colliders>room.GetComponentsInChildren<Collider>(true).Length) throw new Exception("Art removed gameplay collision");
                     foreach(var slot in slots)
                     {
                         var prop=art.Find(slot.ItemId+"(Clone)");
@@ -46,7 +46,11 @@ namespace FruitFlyParenting.Editor
                         var renderers=prop.GetComponentsInChildren<Renderer>();
                         var bounds=renderers[0].bounds;
                         foreach(var r in renderers) bounds.Encapsulate(r.bounds);
-                        if(bounds.size.x>2.24f || bounds.size.z>2.24f)throw new Exception("Activity exceeds corner footprint: "+slot.ItemId+" "+bounds.size);
+                        if(bounds.size.x>3.81f || bounds.size.z>3.41f)throw new Exception("Activity exceeds allocated bay: "+slot.ItemId+" "+bounds.size);
+                        var local=room.transform.InverseTransformPoint(bounds.center);
+                        if(local.x-bounds.extents.x<.8f || local.x+bounds.extents.x>23.2f || local.z-bounds.extents.z<.8f || local.z+bounds.extents.z>21.2f)
+                            throw new Exception("Activity outside room margin: "+slot.ItemId);
+                        if(local.z-bounds.extents.z<12.5f && local.z+bounds.extents.z>9f)throw new Exception("Activity blocks centre passage: "+slot.ItemId);
                         if(slot.InteractionRadius<RoomArt.FurnitureInteractionRadius)throw new Exception("Furniture approach distance mismatch: "+slot.ItemId);
                         var solid=room.GetComponentsInChildren<BoxCollider>(true).FirstOrDefault(c=>c.name.StartsWith("Furniture_") && Vector2.Distance(new Vector2(c.transform.position.x,c.transform.position.z),new Vector2(slot.transform.position.x,slot.transform.position.z))<.1f);
                         if(solid==null)throw new Exception("Missing furniture collision: "+slot.ItemId);
@@ -61,9 +65,10 @@ namespace FruitFlyParenting.Editor
                     int count=art.childCount;
                     RoomArt.Apply(room);
                     if(count!=art.childCount)throw new Exception("Repeated art installation duplicated props");
-                    report.Add(scene+" / "+room.Stage+": "+slots.Length+" items; collider count unchanged; enlarged collision/carving/approach valid; materials valid; renderers="+art.GetComponentsInChildren<Renderer>(true).Length);
+                    report.Add(scene+" / "+room.Stage+": "+slots.Length+" items; furniture fits bays and preserves centre passage; collision/carving/approach valid; materials valid; renderers="+art.GetComponentsInChildren<Renderer>(true).Length);
                 }
                 var primary=rooms.First(r=>r.gameObject.activeInHierarchy);
+                RoomAtmosphere.ApplyLighting(primary.Stage,0);
                 Capture(primary,scene);
                 foreach(var id in new[]{"childhood_walk","childhood_soccer","childhood_birthday","adolescence_stars","adolescence_performance","youngadult_park"})
                     if(primary.ItemSlots.Any(s=>s.ItemId==id))CaptureActivity(primary,id);
@@ -75,9 +80,9 @@ namespace FruitFlyParenting.Editor
         {
             foreach(var camera in Object.FindObjectsByType<Camera>()) camera.enabled=false;
             var go=new GameObject("Art review camera");var cam=go.AddComponent<Camera>();
-            cam.transform.position=room.transform.TransformPoint(new Vector3(12,3.6f,2));
-            cam.transform.LookAt(room.transform.TransformPoint(new Vector3(12,1.5f,16)));
-            cam.fieldOfView=83;cam.nearClipPlane=.05f;cam.farClipPlane=100;
+            cam.transform.position=room.transform.TransformPoint(new Vector3(1.8f,3.1f,9.9f));
+            cam.transform.LookAt(room.transform.TransformPoint(new Vector3(15,1.7f,16)));
+            cam.fieldOfView=79;cam.nearClipPlane=.05f;cam.farClipPlane=100;
             cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.7f,.8f,.85f);
             var target=new RenderTexture(1600,900,24);cam.targetTexture=target;
             cam.Render(); cam.Render(); cam.Render();

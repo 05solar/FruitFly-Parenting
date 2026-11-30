@@ -48,7 +48,7 @@ namespace FruitFlyParenting.Room
         void Begin()
         {
             if(HasEntered) return;
-            CheckpointPath=CheckpointPath??incoming?.CheckpointPath; Timeline=new RoomTimeline(config);
+            CheckpointPath=CheckpointPath??incoming?.CheckpointPath; Timeline=new RoomTimeline(config); room.GrowthTimeline=Timeline;
             effects=new YoungAdultItemEffects(config,GameState.Current); saves=new SaveSystem(config);
             room.ConfigureLifeStage(LifeStage.YoungAdult); room.RefreshItemSlots(); room.ResetVisits(); GameState.Current.CurrentRoomId=RoomId;
             contact=fly.GetComponent<FlyContactReceiver>(); contact.ContactsEnabled=false;

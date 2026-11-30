@@ -58,6 +58,7 @@ namespace FruitFlyParenting.Fly
         public string CurrentDestinationId => currentDestinationId;
         float protectActivityUntil;
         public FruitFlyParenting.Corridor.LifeStage Stage=>room.Stage;
+        public float GrowthProgress=>room!=null ? room.GrowthProgress : 0;
         public bool IsProtectingActivity=>Time.time<protectActivityUntil;
         public void PreserveCurrentActivityUntil(float until)
         {

@@ -49,7 +49,7 @@ namespace FruitFlyParenting.Room
         {
             previousTimeScale = Time.timeScale;
             Time.timeScale = Mathf.Clamp(config.infantDebugTimeScale, 0.1f, 20f);
-            Timeline = new RoomTimeline(config);
+            Timeline = new RoomTimeline(config); room.GrowthTimeline=Timeline;
             effects = new ItemEffectApplier(config, GameState.Current, RoomId);
             saves = new SaveSystem(config);
             room.RefreshItemSlots();

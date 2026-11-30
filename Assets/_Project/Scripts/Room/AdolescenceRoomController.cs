@@ -52,7 +52,7 @@ namespace FruitFlyParenting.Room
         {
             if(HasEntered) return;
             CheckpointPath=CheckpointPath??incoming?.CheckpointPath;
-            Timeline=new RoomTimeline(config); Narrative=new AdolescenceNarrative(config);
+            Timeline=new RoomTimeline(config); room.GrowthTimeline=Timeline; Narrative=new AdolescenceNarrative(config);
             effects=new ItemEffectApplier(config,GameState.Current,RoomId); saves=new SaveSystem(config);
             room.ConfigureLifeStage(LifeStage.Adolescence); room.RefreshItemSlots(); room.ResetVisits();
             GameState.Current.CurrentRoomId=RoomId; logCursor=GameState.Current.EventLog.Count;

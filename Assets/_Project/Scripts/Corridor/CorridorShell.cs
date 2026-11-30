@@ -33,7 +33,8 @@ namespace FruitFlyParenting.Corridor
         }
         public void Configure(GameBalanceConfig balance, GameObject door, CorridorRecapController memories, UnityEngine.UI.Text narration)
         { config = balance; endDoor = door; recap = memories; narrationBoard = narration; }
-        public void SetRoute(RoomTransitionDefinition definition) => narrationBoard.text = definition.narration;
+        public void SetRoute(RoomTransitionDefinition definition)
+        { narrationBoard.text = definition.narration; CorridorArt.Apply(this,definition.toStage); }
         public void SetNextRoomReady(bool ready) => endDoor.SetActive(!ready);
     }
 }

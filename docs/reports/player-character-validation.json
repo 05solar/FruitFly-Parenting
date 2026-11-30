@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-30",
+  "asset": {
+    "name": "Casual Character",
+    "author": "Quaternius",
+    "url": "https://poly.pizza/m/kZ3DmIoGip",
+    "download": "https://static.poly.pizza/90a9e2d4-053f-42f1-99a2-8f5e1180ea7f.glb",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "fea7e71271203e7073f1a073fa1208de7402df276f87f80e149bf7589b5d46b4",
+    "triangles": 5776,
+    "modifications": [
+      "Preserved skinned mesh and inverse bind pose",
+      "Teal shirt and navy trousers",
+      "Seated pose fitted to powered wheelchair",
+      "Separate owner-camera head visibility",
+      "Bounded arm posing for controls"
+    ]
+  },
+  "playMode": {
+    "result": "Passed",
+    "total": "8",
+    "passed": "8",
+    "failed": "0"
+  },
+  "tests": [
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.ClicksSettingsWithoutActivatingTheTool",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.EnterStartsPrologueOnceAndRespectsSettingsPause",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.EquipmentShowsLeftJoystickAndBatonWithoutChangingPhysics",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.KeyboardMovesTurnsStopsAndRespectsWallsAndPause",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.MouseToolMakesOnePhysicalContactPerPress",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.RightDragLooksWithoutSteeringAndEscapeReleasesMouse",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.SeatedCharacterStaysOnChairAndPreservesTrackedView",
+    "FruitFlyParenting.Tests.PlayMode.DesktopControlsTests.ToolIsContactBasedAndVrDevicesTakePriorityOverKeyboard"
+  ],
+  "testResults": "Logs/Step14Project/Logs/player-character-tests-final.xml",
+  "checks": [
+    "Pelvis aligned to cushion, knees bent and feet at footplates",
+    "No added colliders or rigidbodies",
+    "Seated body follows wheelchair while moving",
+    "Bounded arm IK does not stretch limbs",
+    "Left joystick within seated view",
+    "Head hidden only for owner camera; exterior face retained",
+    "Mouse tool contact and keyboard movement preserved",
+    "Simulated XR priority and tracking restored"
+  ],
+  "screenshots": [
+    "docs/images/player-character-exterior.png",
+    "docs/images/player-character-side.png",
+    "docs/images/player-character-forward.png",
+    "docs/images/player-character-first-person.png"
+  ],
+  "sourceSynchronization": {
+    "checked": 74,
+    "differences": []
+  },
+  "build": "Succeeded: Windows64 PC/PCVR release",
+  "buildLog": "Logs/Step14Project/Logs/player-character-build.log",
+  "vrHeadsetHardware": "Not tested; simulated device transition covered by PlayMode tests",
+  "runtimePreview": {
+    "processId": 326832,
+    "resolution": "1920x1080",
+    "log": "Logs/player-character-player.log",
+    "saveMode": "isolated playtest save",
+    "input": "desktop keyboard/mouse"
+  },
+  "packagedAttribution": true
+}

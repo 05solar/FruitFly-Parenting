@@ -110,6 +110,32 @@ namespace FruitFlyParenting.Tests.PlayMode
             picture.ReadPixels(new Rect(0,0,1600,900),0,0);picture.Apply();File.WriteAllBytes("Logs/fly-character-in-game.png",picture.EncodeToPNG());
             RenderTexture.active=previous;review.targetTexture=null;dialogue.gameObject.SetActive(true);Object.Destroy(picture);Object.Destroy(target);Object.Destroy(review.gameObject);
         }
+        [UnityTest]
+        public IEnumerator FlyGrowsWithRoomTime_PausesWithGame_AndKeepsGrowthBetweenStages()
+        {
+            HoldFly();
+            var art=fly.GetComponent<FlyCharacterArt>();
+            var collider=fly.GetComponent<CapsuleCollider>();float radius=collider.radius;
+            Vector3 actorScale=fly.transform.localScale;
+            art.RefreshGrowth();float initial=art.CurrentBodyLength;
+            flow.Timeline.Advance(240);yield return null;yield return null;
+            Assert.That(art.CurrentBodyLength,Is.GreaterThan(initial+.08f));
+            float middle=art.CurrentBodyLength;Time.timeScale=0;
+            yield return new WaitForSecondsRealtime(.15f);
+            Assert.That(art.CurrentBodyLength,Is.EqualTo(middle).Within(.0001f));
+            Time.timeScale=1;flow.Timeline.Advance(240);yield return null;yield return null;
+            Assert.That(art.CurrentBodyLength,Is.GreaterThan(middle));
+            Assert.That(fly.transform.localScale,Is.EqualTo(actorScale));Assert.That(collider.radius,Is.EqualTo(radius));
+            var stages=new[]{LifeStage.Infant,LifeStage.Childhood,LifeStage.Adolescence,LifeStage.YoungAdult,LifeStage.MiddleAge};
+            for(int i=0;i<stages.Length-1;i++)
+            {
+                Assert.That(FlyCharacterArt.BodyLength(stages[i+1],0),Is.EqualTo(FlyCharacterArt.BodyLength(stages[i],1)).Within(.001f),"Room transitions must not shrink the fly.");
+                Assert.That(FlyCharacterArt.BodyLength(stages[i],1),Is.GreaterThan(FlyCharacterArt.BodyLength(stages[i],0)));
+            }
+            flow.View.ShowDialogue("커졌어!");yield return null;yield return null;
+            Assert.That(fly.transform.Find("Child Dialogue").position.y,Is.GreaterThan(art.TopY));
+        }
+
         void HoldFly()
         { fly.enabled = false; agent.isStopped = true; agent.ResetPath(); }
         IEnumerator LeaveItem()
@@ -132,10 +158,11 @@ namespace FruitFlyParenting.Tests.PlayMode
             HoldFly();
             Assert.AreEqual(9, flow.Room.ItemSlots.Count);
             var expectedIds = new[] { "book","blocks","learning","hug","ball","snack","bed","crawl","tablet" };
+            var expectedBays=new[]{new Vector2(5.5f,14.2f),new Vector2(12,14.2f),new Vector2(18.5f,14.2f),new Vector2(6.2f,7.2f),new Vector2(9.1f,3),new Vector2(17.8f,7.2f),new Vector2(3.3f,18.7f),new Vector2(20.7f,18.7f),new Vector2(9.1f,18.7f)};
             for (int n=0;n<9;n++)
             {
                 var slot = flow.Room.ItemSlots.Single(s => s.ItemId == "infant_" + expectedIds[n]);
-                Vector2 at = RoomCoordinates.ItemSlots[n].pos;
+                Vector2 at = expectedBays[n];
                 Assert.AreEqual(new Vector3(at.x,.3f,at.y),slot.transform.position);
                 yield return LeaveItem();
                 var before = Enumerable.Range(0,5).Select(i=>GameState.Current.Stats.GetValue((StatType)i)).ToArray();

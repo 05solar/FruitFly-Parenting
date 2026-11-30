@@ -15,13 +15,17 @@ prompts/
 
 Unity 프로젝트 본체는 이 루트의 `Assets/`, `Packages/`, `ProjectSettings/`에 있다.
 
-2026-11-25 방 아트 업데이트: Kenney Furniture Kit의 가구 모델과 Poly Haven 원목 바닥을 영유아·아동·청소년·청년 방에 적용했다. 창문, 커튼, 벽 패널, 액자, 러그와 천장 조명을 추가했으며, 47개 상호작용 지점의 기존 충돌·NavMesh는 유지한다. 두 에셋은 CC0이며 [원본 출처와 라이선스](Assets/_Project/Art/ThirdParty/README.md)를 포함했다. `RoomArt`가 플레이 시작과 씬 로드 시 적용하고, 에셋을 다시 생성하려면 Unity 메뉴 `Fruit Fly Parenting/Art/Prepare Room Assets`를 사용한다.
+2026-11-30 방·복도 아트 업데이트: Kenney Furniture Kit에서 수납장·주방·소파·조명 등 34종을 추가했다. 47개 활동 구역을 넓은 가구 묶음으로 재배치하고, 벽면 가구와 러그·천장 장식을 연결했다. 영유아기는 크림색 놀이방, 아동기는 청록색 학교·놀이터, 청소년기는 남색 저녁의 음악·공부방, 청년기는 벽돌·원목과 도시 창문이 있는 집·작업실로 구분한다. 중년기는 소파·책장·식탁과 해 질 녘 창문이 있는 거실이며 기존 엔딩 소품과 연출을 유지한다. 복도에는 다음 방의 색상, 벽 조명, 창문, 벤치, 식물을 적용했다. [원본 출처와 라이선스](Assets/_Project/Art/ThirdParty/README.md), [검증 기록](docs/reports/expanded-art-validation.json). 전체 재생성·렌더 검증: `FruitFlyParenting.Editor.ExpandedArtVerification.Prepare`.
 
 전동 휠체어·전기봉도 CC0 모델로 교체했다. 휠체어 왼쪽 앞에 조이스틱과 상태 표시 패널을 배치하여 기본 착석 시점에서 볼 수 있고, 방향키 또는 VR 왼손 스틱 입력에 따라 조이스틱이 기울어진다. PC의 전기봉은 오른쪽 시야에 보관되며 클릭하면 기존 접촉 방식으로 뻗는다. VR에서는 오른손 추적을 따른다. [에셋 출처](Assets/_Project/Art/ThirdParty/PlayerEquipment/License.txt), [착석 화면](docs/images/player-equipment-seated.png), [휠체어 외형](docs/images/player-equipment-exterior.png), [검증 기록](docs/reports/player-equipment-validation.json)을 참고한다. 에셋 재생성 메뉴는 `Fruit Fly Parenting/Art/Prepare Player Equipment`이다.
 
+2026-11-30 주인공 캐릭터: Quaternius의 CC0 Casual Character를 전동 휠체어에 앉혔다. 청록색 상의·남색 바지에 좌석 높이와 발판을 맞춘 자세를 적용하고, 왼손은 조이스틱, 오른팔은 전기봉 위치를 따른다. 팔 길이는 늘리지 않으며 휠체어 충돌체와 HMD/컨트롤러 추적은 유지한다. 자기 시점에서만 머리를 숨기고 외부 카메라에는 얼굴이 보인다. [캐릭터 출처](Assets/_Project/Art/ThirdParty/PlayerCharacter/License.txt), [외형](docs/images/player-character-exterior.png), [검증 기록](docs/reports/player-character-validation.json). 재생성: `python tools/convert_player_character.py` 후 Unity 메뉴 `Fruit Fly Parenting/Art/Prepare Seated Player Character`를 실행한다.
+
 2026-11-27 초파리 캐릭터 업데이트: AroniaStudios의 CC BY 3.0 Fly 모델(648개 삼각형)을 초록색 등·짙은 몸통·붉은 눈·밝은 날개로 적용했다. 성장 단계별 턱받이·모자·스카프·가방, 이동과 비행에 반응하는 날개 움직임을 추가했다. 기존 임시 몸통은 숨기고 이동·충돌·접촉 판정은 유지하며, 청소년기의 의상 변화와 중년기 엔딩에도 연결했다. 말풍선은 새 날개 높이 위에 표시된다. 원작자 표기는 배포본의 `StreamingAssets/Fly-Attribution.txt`에도 포함한다. [라이선스](Assets/_Project/Art/ThirdParty/Fly/License.txt), [게임 내 캐릭터](docs/images/fly-character-in-game.png), [검증 기록](docs/reports/fly-character-validation.json)을 참고한다. 재생성 메뉴는 `Fruit Fly Parenting/Art/Prepare Fly Character`이다.
 
-캐릭터 외형은 기존 대비 1.6배, 상호작용 가구와 그 위 소품은 1.5배로 확대했다. 가구 충돌 상자와 NavMesh 장애물도 확대하고 접근 반경을 1.65m로 조정했다. 말풍선은 커진 캐릭터의 실제 높이를 따라간다.
+초파리는 각 방의 실제 진행 시간에 따라 부드럽게 커진다. 몸길이는 영유아기 1.15→1.40m, 아동기 1.40→1.70m, 청소년기 1.70→2.00m, 청년기 2.00→2.25m이며 중년기에는 2.25m를 유지한다. 방 전환 시 크기가 줄지 않고 일시정지 중에는 성장도 멈춘다. 말풍선은 커진 날개 위를 따라가며 기존 이동·접촉 판정은 유지한다. [성장 비교](docs/images/fly-growth.png).
+
+가구는 최대 2.5배를 기준으로 각 구역의 폭 3.8m·깊이 3.4m·높이 3.45m 안에 비율을 유지해 맞춘다. 중앙 동서 통로를 비워 두고, 가구 크기에 맞게 충돌 상자·NavMesh 장애물·접근 반경을 계산한다. 이동한 가구의 이전 위치가 빈 장애물로 남지 않도록 활성화된 방의 NavMesh를 한 번 다시 만든다. 씬 원본과 루트 XR 설정은 변경하지 않는다.
 
 옷은 다운로드한 초파리의 실제 몸통 곡면을 따라 감싸는 소매 없는 조끼로 다듬었다. 몸에서 약간만 띄운 원단에 목둘레·밑단 배색을 넣고, 날개·다리·얼굴을 가리던 사람용 소매와 나비넥타이는 제거했다. 다운로드한 캡모자와 가방도 줄여 머리·몸통 가까이에 붙였다. 성장 단계별 색상과 청소년기 대체 의상은 유지한다. [의상 출처 및 라이선스](Assets/_Project/Art/ThirdParty/FlyClothing/License.txt)는 실행 파일에도 포함된다. 조끼 재생성: `python tools/fit_fly_garment.py` 실행 후 `Fruit Fly Parenting/Art/Prepare Fly Character`.
 

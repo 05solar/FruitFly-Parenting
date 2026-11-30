@@ -48,7 +48,7 @@ namespace FruitFlyParenting.Room
         {
             if (HasEntered) return;
             CheckpointPath = CheckpointPath ?? incoming?.CheckpointPath;
-            Timeline = new RoomTimeline(config); Airplane = new PaperAirplaneEvent(config);
+            Timeline = new RoomTimeline(config); room.GrowthTimeline=Timeline; Airplane = new PaperAirplaneEvent(config);
             effects = new ItemEffectApplier(config,GameState.Current,RoomId); saves = new SaveSystem(config);
             room.ConfigureLifeStage(LifeStage.Childhood); room.RefreshItemSlots(); room.ResetVisits();
             GameState.Current.CurrentRoomId = RoomId;
