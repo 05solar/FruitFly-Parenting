@@ -120,7 +120,7 @@ namespace FruitFlyParenting.Ending
         }
         void ShowStoryPage()
         {
-            guidance.ShowPage(EndingStory.Speaker(Result,storyPage),EndingStory.Line(Result,storyPage,ChildLine),AdvanceStory,FinishEnding);
+            guidance.ShowPage(EndingStory.Speaker(Result,storyPage),EndingStory.Line(Result,storyPage,ChildLine),AdvanceStory,FinishEnding,storyPage,EndingStory.PageCount);
             if(debtChoice!=null)debtChoice.SetActive(storyPage==1);
         }
         public void AdvanceStory()
@@ -163,7 +163,7 @@ namespace FruitFlyParenting.Ending
                     AdvanceStory();
                 },false);
             }
-            UI.JournalUI.Adapt(canvas,new Vector2(1000,56),new Vector2(.5f,0),new Vector2(0,260),false,true);
+            UI.JournalUI.Adapt(canvas,new Vector2(1000,56),new Vector2(.5f,0),new Vector2(0,360),false,true);
             debtChoice.SetActive(false);
         }
         void OnDestroy() { if(debtChoice!=null)Destroy(debtChoice); }

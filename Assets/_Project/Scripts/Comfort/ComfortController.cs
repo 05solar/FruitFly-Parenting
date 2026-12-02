@@ -24,8 +24,10 @@ namespace FruitFlyParenting.Comfort
         XROrigin origin;
         Camera viewer;
         Vector3 originBase;
-        Canvas menu, launcher, feedback, captions, vignetteCanvas, fadeCanvas;
-        Text values, popup, caption, menuHelp, launcherText, turnModeText, vignetteText, heightValue;
+        Canvas menu, menuShade, launcher, feedback, captions, vignetteCanvas, fadeCanvas;
+        UI.GameSettingsPanel settings;
+        InputAction menuSelect;
+        Text popup, caption, launcherText;
         Image vignetteImage, curtain;
         Texture2D vignetteTexture;
         Sprite vignetteSprite;
@@ -44,6 +46,8 @@ namespace FruitFlyParenting.Comfort
         public Font InterfaceFont => font;
         public ComfortPreferences Preferences { get; private set; }
         public bool MenuOpen { get; private set; }
+        public UI.PresentationPreferences Presentation { get; private set; }
+        public UI.GameSettingsPanel SettingsPanel => settings;
         public float VignetteAlpha => vignetteImage != null ? vignetteImage.color.a : 0;
         public float HeightFadeAlpha => curtain != null ? curtain.color.a : 0;
         public bool AdjustingHeight => adjustingHeight;
@@ -58,19 +62,31 @@ namespace FruitFlyParenting.Comfort
             chair = GetComponent<WheelchairLocomotion>(); origin = GetComponentInChildren<XROrigin>();
             viewer = origin.Camera; originBase = origin.transform.localPosition;
             Preferences = ComfortPreferences.Load(preferencesKey); Current = this;
+            Presentation = UI.PresentationPreferences.Load(preferencesKey + ".presentation");
+            AudioListener.volume = Presentation.masterVolume;
+            if(!Application.isEditor && !Application.isBatchMode && Presentation.screenMode>=0 && !Environment.GetCommandLineArgs().Contains("-screen-fullscreen"))
+                Screen.fullScreenMode=Presentation.screenMode==1 ? FullScreenMode.FullScreenWindow:FullScreenMode.Windowed;
             origin.transform.localPosition = originBase + Vector3.up * Preferences.heightOffset;
             chair.ComfortTurnSpeed = Preferences.turnSpeed;
             chair.UseSnapTurn = Preferences.snapTurn;
             BuildUI();
             menuInput = new InputAction("Comfort settings", InputActionType.Button, "<XRController>{LeftHand}/secondaryButton");
             menuInput.Enable();
+            menuSelect = new InputAction("Select menu control", InputActionType.Button, "<XRController>{RightHand}/primaryButton");menuSelect.Enable();
             StartCoroutine(CalibrateWhenTracked());
         }
         void Update()
         {
             if (Preferences == null) return;
-            if (menuInput.WasPressedThisFrame() && !adjustingHeight) SetMenuOpen(!MenuOpen);
-            chair.ComfortInputBlocked = MenuOpen || adjustingHeight;
+            if (!adjustingHeight && (menuInput.WasPressedThisFrame() || ((Application.isFocused || Application.isBatchMode) && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))
+            {
+                if(MenuOpen && settings.HandleBack()) { }
+                else if(!MenuOpen && TransitionView.CloseActiveHistory()) { }
+                else SetMenuOpen(!MenuOpen);
+                TransitionView.ConsumeInput();
+            }
+            if(MenuOpen && menuSelect.WasPressedThisFrame())GazeAction.PointerTarget(new Ray(viewer.transform.position,viewer.transform.forward))?.Press();
+            chair.ComfortInputBlocked = MenuOpen || adjustingHeight || TransitionView.HistoryVisible;
             if (!ReferenceEquals(observed, GameState.Current))
             {
                 if (observed != null) observed.Stats.OnStatChanged -= StatChanged;
@@ -83,16 +99,7 @@ namespace FruitFlyParenting.Comfort
             feedback.gameObject.SetActive(!MenuOpen && Time.unscaledTime < popupUntil);
             if (Time.unscaledTime >= popupUntil) deltas.Clear();
             captions.gameObject.SetActive(!MenuOpen && Time.unscaledTime < captionUntil);
-            if(MenuOpen)
-            {
-                values.text=Preferences.turnSpeed.ToString("0")+"°/초";
-                turnModeText.text=Preferences.snapTurn ? "30°씩 회전" : "연속 회전";
-                vignetteText.text=Preferences.vignette ? "켜짐" : "꺼짐";
-                heightValue.text=(ComfortPreferences.SeatedEyeHeight+Preferences.heightOffset).ToString("0.00")+" m";
-            }
-            menuHelp.text = DesktopControls.Current != null && DesktopControls.Current.IsDesktopMode
-                ? "클릭으로 조절 · 높이는 5 cm씩 변경됩니다" : "2초 바라보기 · 왼 스틱 자유 이동 / 오른 스틱 회전 / 오른손 전기 봉";
-            if(MenuOpen && Time.unscaledTime<menuMessageUntil)menuHelp.text=menuMessage;
+            if(MenuOpen && Time.unscaledTime<menuMessageUntil)settings.Status(menuMessage);
             launcherText.text = DesktopControls.Current != null && DesktopControls.Current.IsDesktopMode
                 ? "설정" : "설정 · Y";
         }
@@ -109,7 +116,9 @@ namespace FruitFlyParenting.Comfort
                 menu.transform.SetPositionAndRotation(viewer.transform.position + viewer.transform.forward * 1.5f, viewer.transform.rotation);
             }
             else Time.timeScale = previousTimeScale;
-            menu.gameObject.SetActive(open); launcher.gameObject.SetActive(!open);
+            menu.gameObject.SetActive(open); menuShade.gameObject.SetActive(open); launcher.gameObject.SetActive(!open);
+            if(open) { Cursor.lockState=CursorLockMode.None;Cursor.visible=true; }
+            TransitionView.ConsumeInput();
             chair.ComfortInputBlocked = open;
         }
         public void ChangeTurn(float amount)
@@ -207,37 +216,15 @@ namespace FruitFlyParenting.Comfort
             UI.InterfaceSkin.Button(launcher.transform, "설정", font, "설정", "settings-2", new Vector2(120,42), Vector2.zero, () => SetMenuOpen(true), 2, true, false, 22);
             launcherText = launcher.GetComponentInChildren<Text>();
             UI.JournalUI.Adapt(launcher, new Vector2(120,42), new Vector2(1,1), new Vector2(-16,-16));
-            bool roomTest = Debugging.RoomTestMode.Enabled;
-            var menuSize = new Vector2(820, roomTest ? 720 : 610);
+            var menuSize=new Vector2(UI.GameSettingsPanel.Width,UI.GameSettingsPanel.Height);
+            menuShade=Board("Settings dim background",new Vector3(0,0,1.7f),new Vector2(6000,6000),149);
+            var shade=CorridorUI.Image(menuShade.transform,"Dim background",new Vector2(6000,6000),Vector2.zero,new Color(0,0,0,.6f));
+            shade.material=overlayMaterial;
+            UI.JournalUI.Adapt(menuShade,new Vector2(6000,6000),Vector2.one*.5f,Vector2.zero,true);
+            menuShade.gameObject.SetActive(false);
             menu=Board("Comfort settings",new Vector3(0,0,1.5f),menuSize,150);
-            UI.InterfaceSkin.Panel(menu.transform,"Background",menuSize,Vector2.zero);
-            float top=menuSize.y*.5f;
-            UI.InterfaceSkin.Label(menu.transform,"Title",font,"설정",new Vector2(700,50),new Vector2(0,top-53),32);
-            UI.InterfaceSkin.Rule(menu.transform,new Vector2(700,1),new Vector2(0,top-92));
-            string[] headings={"회전 방식","연속 회전 속도","이동 중 시야 축소","눈높이"};
-            for(int i=0;i<4;i++)UI.InterfaceSkin.Label(menu.transform,"Setting "+i,font,headings[i],new Vector2(280,48),new Vector2(-210,top-140-i*70),24);
-            var mode=UI.InterfaceSkin.Button(menu.transform,"회전 방식: 끊어서 / 연속",font,"",null,new Vector2(350,48),new Vector2(175,top-140),ToggleSnapTurn,2,true);
-            turnModeText=mode.GetComponentInChildren<Text>();
-            ActionButton(menu.transform,"회전 느리게 −5°",new Vector2(40,top-210),new Vector2(80,48),()=>ChangeTurn(-5),24);
-            values=UI.InterfaceSkin.Label(menu.transform,"Values",font,"",new Vector2(160,48),new Vector2(175,top-210),24,UI.InterfaceSkin.Foreground,TextAnchor.MiddleCenter);
-            ActionButton(menu.transform,"회전 빠르게 +5°",new Vector2(310,top-210),new Vector2(80,48),()=>ChangeTurn(5),24);
-            var vignette=UI.InterfaceSkin.Button(menu.transform,"이동 중 시야 축소 켜기 / 끄기",font,"",null,new Vector2(350,48),new Vector2(175,top-280),ToggleVignette,2,true);
-            vignetteText=vignette.GetComponentInChildren<Text>();
-            ActionButton(menu.transform,"높이 낮추기 −5 cm",new Vector2(40,top-350),new Vector2(80,48),()=>ChangeHeight(-.05f),24);
-            heightValue=UI.InterfaceSkin.Label(menu.transform,"Height value",font,"",new Vector2(160,48),new Vector2(175,top-350),24,UI.InterfaceSkin.Foreground,TextAnchor.MiddleCenter);
-            ActionButton(menu.transform,"높이 높이기 +5 cm",new Vector2(310,top-350),new Vector2(80,48),()=>ChangeHeight(.05f),24);
-            UI.InterfaceSkin.Button(menu.transform,"앉은 자세로 눈높이 다시 맞추기 (1.20 m)",font,"현재 자세로 눈높이 맞추기",null,new Vector2(700,46),new Vector2(0,top-420),()=>{if(!adjustingHeight)CalibrateHeight();},2,true,false,23);
-            if(roomTest)
-            {
-                UI.InterfaceSkin.Label(menu.transform,"Room heading",font,"방 선택",new Vector2(700,30),new Vector2(0,top-478),20,UI.InterfaceSkin.Secondary);
-                for(int i=0;i<Debugging.RoomTestMode.Scenes.Length;i++)
-                {
-                    int target=i;
-                    ActionButton(menu.transform,Debugging.RoomTestMode.Labels[i]+" 방",new Vector2(-280+i*140,top-520),new Vector2(128,44),()=>Debugging.RoomTestMode.JumpTo(target),21);
-                }
-            }
-            UI.InterfaceSkin.Button(menu.transform,"돌아가기",font,"돌아가기",null,new Vector2(240,48),new Vector2(0,-top+84),()=>{if(!adjustingHeight)SetMenuOpen(false);},2,true,true,24);
-            menuHelp=UI.InterfaceSkin.Label(menu.transform,"Help",font,"",new Vector2(730,48),new Vector2(0,-top+29),17,UI.InterfaceSkin.Secondary,TextAnchor.MiddleCenter);
+            settings=menu.gameObject.AddComponent<UI.GameSettingsPanel>();settings.Build(this,font);
+            UI.InterfaceSkin.KeepInFront(menu.transform);UI.InterfaceSkin.KeepInFront(launcher.transform);
             UI.JournalUI.Adapt(menu,menuSize,Vector2.one*.5f,Vector2.zero);menu.gameObject.SetActive(false);
             feedback = Board("Peripheral stat changes", new Vector3(-.62f, .08f, 1.5f), new Vector2(380, 240), 90);
             popup = CorridorUI.Text(feedback.transform, "Delta arrows", font, "", new Vector2(360, 230), Vector2.zero, 27); popup.supportRichText = true;
@@ -264,11 +251,15 @@ namespace FruitFlyParenting.Comfort
             curtain.material = overlayMaterial;
             UI.JournalUI.Adapt(fadeCanvas, new Vector2(6000,6000), Vector2.one*.5f, Vector2.zero, true);
         }
-        void ActionButton(Transform parent, string label, Vector2 at, Vector2 size, Action action, int fontSize = 27)
+        public void SavePresentation()
         {
-            string display=label.StartsWith("회전 느리게") || label.StartsWith("높이 낮추기") ? "−" : label.StartsWith("회전 빠르게") || label.StartsWith("높이 높이기") ? "+" : label;
-            UI.InterfaceSkin.Button(parent, label, font, display, null, size, at,
-                () => { if (!adjustingHeight) action(); }, 2, true, false, fontSize);
+            Presentation.Save(preferencesKey+".presentation");AudioListener.volume=Presentation.masterVolume;
+        }
+        public void ResetComfort()
+        {
+            Preferences.snapTurn=true;Preferences.turnSpeed=30;Preferences.vignette=true;
+            Preferences.Save(preferencesKey);chair.UseSnapTurn=true;chair.ComfortTurnSpeed=30;
+            SetHeight(0);
         }
 
         void OnDestroy()
@@ -276,8 +267,8 @@ namespace FruitFlyParenting.Comfort
             if (MenuOpen) Time.timeScale = previousTimeScale;
             if (Current == this) Current = null;
             if (observed != null) observed.Stats.OnStatChanged -= StatChanged;
-            menuInput?.Dispose();
-            foreach (var canvas in new[] { menu, launcher, feedback, captions, vignetteCanvas, fadeCanvas }) if (canvas != null) Destroy(canvas.gameObject);
+            menuInput?.Dispose();menuSelect?.Dispose();
+            foreach (var canvas in new[] { menu, menuShade, launcher, feedback, captions, vignetteCanvas, fadeCanvas }) if (canvas != null) Destroy(canvas.gameObject);
             if (vignetteSprite != null) Destroy(vignetteSprite);
             if (vignetteTexture != null) Destroy(vignetteTexture);
         }

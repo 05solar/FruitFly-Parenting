@@ -16,6 +16,7 @@ Shader "FruitFlyParenting/ComfortOverlay"
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionHCS : SV_POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; UNITY_VERTEX_OUTPUT_STEREO };
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+            half4 _TextureSampleAdd; // CanvasRenderer supplies white RGB for alpha-only font atlases.
             Varyings vert(Attributes input)
             {
                 Varyings output;
@@ -27,7 +28,7 @@ Shader "FruitFlyParenting/ComfortOverlay"
             half4 frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
+                return (SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) + _TextureSampleAdd) * input.color;
             }
             ENDHLSL
         }

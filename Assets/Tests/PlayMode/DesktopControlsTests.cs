@@ -304,7 +304,7 @@ namespace FruitFlyParenting.Tests.PlayMode
             Assert.That(tool.enabled,Is.False); Assert.That(desktop.ToolExtended,Is.False);
             controller=InputSystem.AddDevice<XRController>(); yield return null; yield return null;
             Assert.That(desktop.IsDesktopMode,Is.False); Assert.That(tracked.enabled,Is.True); Assert.That(tool.enabled,Is.True);
-            Assert.That(move.moveSpeed,Is.EqualTo(desktopSpeed*.25f).Within(.001f),"XR restores the original travel speed.");
+            Assert.That(move.moveSpeed,Is.EqualTo(1.6f).Within(.001f),"XR restores the seated VR travel speed after the movement-speed increase.");
             var start=chair.transform.position;
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.UpArrow)); yield return new WaitForSeconds(.2f);
             Assert.That(Vector3.Distance(start,chair.transform.position),Is.LessThan(.001f));

@@ -201,3 +201,24 @@ PC에서 사과를 드는 위치를 조이스틱 위로 조정한 최종 빌드:
 검증은 Logs/PremiumInterior/validation.txt에 기록한다. 47개 구성의 메시·배치 조합 중복, 가구의 벽 침범, 활동 지점과 양쪽 출입문까지의 NavMesh 접근, 식탁·좌판 비율을 확인한다. 개별 활동의 렌더링은 Logs/RoleFurniture에 저장한다. 실제 HMD를 착용한 프레임률과 시각적 편안함 검사는 별도로 필요하다.
 
 최종 가구 검증과 빌드는 Logs/build-role-furniture-final.log에서 성공했다. 방 선택과 실제 복도 이동을 확인하는 RoomTestModeTests는 1/1 통과했다(Logs/role-room-tests.xml). 기타의 세워진 방향과 받침대를 마지막으로 보정한 뒤 가구 검증과 빌드를 다시 수행했다. 검토 이미지: docs/images/role-library.png, role-dining.png, role-workshop.png, role-training.png. 모든 방 테스트 모드 실행 로그: Logs/role-furniture-player.log.
+
+## 2026-12-02 설정과 대화 인터페이스 개선
+
+출시 게임의 실제 화면과 공식 안내를 조사했다. Hades II의 왼쪽 분류와 오른쪽 옵션 구조, Life is Strange: True Colors의 화자 구분·크기 조절·대비 배경을 참고했다. 장식과 이미지 자산을 복제하지 않고 기존 게임의 한국어 UI와 PC/VR 조작에 맞춰 구현했다.
+
+- Hades II 공식 옵션 안내: https://www.supergiantgames.com/faqs/hades-ii/
+- Hades II 실제 설정 화면: https://www.pcguide.com/software/guide/best-settings-for-hades-2/ (2024년 화면의 구조 참고)
+- Life is Strange: True Colors 공식 접근성 안내: https://support.square-enix-games.com/hc/en-gb/articles/5673097409823-What-Accessibility-options-are-offered-in-Life-is-Strange-True-Colors
+- 자막 크기·배경 사례: https://gameaccessibilityguidelines.com/life-is-strange-subtitle-settings/
+
+설정은 편안함, 화면·소리, 대화, 조작 안내로 분류한다. 방 선택은 기존 전체 방 테스트 모드에서만 보인다. 불투명한 메뉴 표면과 배경 어둡게 처리, 일정한 행 간격, 설명 문구, 선택 강조와 시선 선택 진행 표시를 적용했다. Esc와 왼손 Y로 열고 닫으며, Tab·방향키·Enter, 마우스, 시선 유지와 VR 오른손 A로 조작한다. 화면 모드 전환은 10초 내 확인하지 않으면 이전 모드로 돌아간다. 음량·마우스 감도·하단 안내와 대화 가독성 설정을 추가했고, 분류별 기본값 복원과 종료에는 확인 창을 둔다.
+
+대화창은 화자, 본문, 장면 번호와 다음 입력을 구분한다. 본문은 28/32/36 크기와 75–100% 배경 농도를 지원하며 설정에서 실제 글꼴 미리보기를 제공한다. 본문을 작게 줄이지 않고 실제 글꼴의 높이를 측정해 긴 문장을 수동 페이지로 나눈다. 문자와 공백을 보존하고 유니코드 문자 중간을 자르지 않는다. 클릭·Enter·VR 오른손 A로만 진행하며, 전체 건너뛰기는 위쪽의 배경 없는 작은 버튼으로 유지한다. H 또는 대화 기록 버튼으로 현재 장면의 기록을 읽고 돌아올 수 있다. 기록과 설정 조작은 스토리 진행·도구 사용과 분리한다. 대화 중에는 PC 하단 이동 안내를 숨긴다.
+
+새 UI 테스트는 PresentationIntegrationTests에서 설정 저장·장면 간 복원, 분류별 초기화, 긴 본문 보존, 기록 중 진행 차단, 한 번만 건너뛰기, Esc/Enter 충돌 방지, 최대 글자 크기의 본문·미리보기 높이를 검증한다. 이는 UI 개선 검증이며 전체 게임의 Steam 출시 적합성이나 실제 HMD 프레임률을 인증하는 검사는 아니다.
+
+첫 회귀 검사 20개 중 19개를 통과했고, 기존 이동속도 증가 이전의 PC→VR 속도 기대값 1개를 현재 VR 속도 1.6 m/s로 수정한 재검사가 통과했다. 관련 로그: Logs/presentation-regression-tests.xml, presentation-final-tests.xml. 후속 보완의 7개 검사 중 6개 통과 후, 월드 공간 메뉴의 글꼴이 가림 방지 셰이더에서 검게 나오는 문제를 발견했다. 알파 전용 글꼴 텍스처를 위한 색 보정을 추가하고, 물체 가림과 불투명 전환 2개 검사를 통과했다(Logs/presentation-polish-tests.xml, presentation-overlay-tests.xml). 총 22개의 서로 다른 관련 검사가 최종적으로 통과했다.
+
+실행 파일에서 PC 설정 탭, 엔딩 대화의 Enter 진행, H로 기록 열기와 Esc로 복귀, 전체 화면 변경 후 10초 자동 복구를 확인했다. VR 메뉴의 물체 가림 검사는 모의 XR 장치와 렌더링으로 수행했으며 실제 헤드셋 착용 테스트를 대신하지 않는다. 대화 배경 기본값은 95%이며 최대·최소 값에서는 해당 방향 조절 버튼을 비활성화한다. PC/VR에 따라 설정 하단의 조작 안내도 바뀐다.
+
+최종 빌드: Logs/build-presentation-release.log (Success). 실제 실행 로그: Logs/presentation-release-player.log. 1280×800 창, 1024×768 창의 큰 글자 미리보기, 2560×1440 전체 화면 전환과 복구를 확인했다. 최종 빌드의 설정·대화·기록 캡처는 docs/images/refined-settings.png, refined-dialogue-settings.png, refined-settings-small-window.png, refined-dialogue.png, refined-dialogue-history.png에 보관한다. 전체 방 테스트 모드로 실행하고 설정의 대화 탭을 열어 두었다.

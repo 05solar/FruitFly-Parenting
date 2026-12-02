@@ -51,7 +51,7 @@ namespace FruitFlyParenting.Ending
             string[] lines={"작은 알 하나가 놓여 있습니다. 이제 한 아이의 삶을 함께 지켜보려 합니다.",
                 "아이가 스스로 알을 깨고 나옵니다. 어떤 경험을 할지, 곁에서 얼마나 도울지 선택해 주세요.",
                 "아이의 선택과 당신의 개입이 함께 다음 시간을 만듭니다. 첫 번째 방으로 들어가 볼까요?"};
-            view.ShowPage("",lines[page],()=>{if(++page<lines.Length)ShowPage();else RequestStart();},RequestStart);
+            view.ShowPage("",lines[page],()=>{if(++page<lines.Length)ShowPage();else RequestStart();},RequestStart,page,lines.Length);
         }
         public void RequestStart()
         {

@@ -78,7 +78,7 @@ namespace FruitFlyParenting.Wheelchair
             var mouse = Mouse.current; var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) suppressDrag = true;
             if (mouse == null || !mouse.rightButton.isPressed) suppressDrag = false;
-            bool looking = focused && mouse != null && mouse.rightButton.isPressed && !suppressDrag;
+            bool looking = focused && !ComfortController.IsPaused && !Corridor.TransitionView.HistoryVisible && mouse != null && mouse.rightButton.isPressed && !suppressDrag;
             if (Looking != looking)
             {
                 Looking = looking;
@@ -93,7 +93,7 @@ namespace FruitFlyParenting.Wheelchair
             }
             if (Looking && (ComfortController.Current == null || !ComfortController.Current.AdjustingHeight))
             {
-                var delta = mouse.delta.ReadValue();
+                var delta = mouse.delta.ReadValue() * (ComfortController.Current?.Presentation?.mouseSensitivity ?? 1);
                 if (delta.sqrMagnitude > 0)
                 {
                     yaw = Mathf.Repeat(yaw + delta.x * .12f + 180, 360) - 180;

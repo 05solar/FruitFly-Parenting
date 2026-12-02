@@ -16,6 +16,13 @@ namespace FruitFlyParenting.UI
         public static readonly Color Accent = Foreground;
         static readonly Dictionary<string, Sprite> icons = new Dictionary<string, Sprite>();
 
+        public static void KeepInFront(Transform root)
+        {
+            var material=Comfort.ComfortController.Current?.OverlayMaterial;
+            if(material==null)return;
+            foreach(var graphic in root.GetComponentsInChildren<Graphic>(true))graphic.material=material;
+        }
+
         public static Image Panel(Transform parent, string name, Vector2 size, Vector2 at, bool inset = false)
             => JournalUI.Panel(parent, name, size, at, inset ? Surface : Background, 3);
 
