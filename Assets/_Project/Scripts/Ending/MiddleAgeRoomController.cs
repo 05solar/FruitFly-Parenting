@@ -26,11 +26,22 @@ namespace FruitFlyParenting.Ending
         [SerializeField] bool standalone;
         EndingPresentation presentation;
         TransitionView guidance;
+        EndingArrivalCue arrivalCue;
+        int storyPage;
+        float sceneProgress;
+        public int StoryPage => storyPage;
+        public int StoryPageCount => EndingStory.PageCount;
         bool entered,seated,restarting;
+        float arrivalWait;
+        public const float AutoStartDelay=3f;
         GameObject debtChoice;
         public float Elapsed { get; private set; }
-        public bool IsQuiet=>seated && Elapsed>=config.middleAgeSeconds-config.endingQuietSeconds && !CardVisible;
+        public bool IsQuiet=>seated && storyPage==EndingStory.PageCount-1 && !CardVisible;
         public bool CardVisible { get; private set; }
+        public bool HasStarted => seated;
+        public EndingArrivalCue ArrivalCue => arrivalCue;
+        public float Duration => config.middleAgeSeconds;
+        public string VisibleSubtitle => guidance!=null ? guidance.Subtitle : "";
         public EndingDefinition Result { get; private set; }
         public EndingPresentation Presentation=>presentation;
         public string CheckpointPath { get; set; }
@@ -64,45 +75,71 @@ namespace FruitFlyParenting.Ending
             state.LogEvent(Time.time,RoomId,"ending_selected",Result.endingId);
             new SaveSystem(config).SaveCheckpoint(state,"ending_selected",CheckpointPath);
             foreach(var light in Object.FindObjectsByType<Light>()) if(!light.transform.IsChildOf(transform)) light.enabled=false;
-            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight=new Color(.025f,.03f,.04f);
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight=new Color(.012f,.015f,.02f);
+            RenderSettings.reflectionIntensity=.08f;
             Camera.main.clearFlags=CameraClearFlags.SolidColor; Camera.main.backgroundColor=Color.black;
-            roomLight.color=Result.lightColor; roomLight.intensity=20; calendar.text=Result.calendarText;
+            roomLight.color=Result.lightColor; roomLight.intensity=.6f; calendar.text=Result.calendarText;
+            roomLight.transform.localPosition=new Vector3(12,3.8f,15);
+            arrivalCue=gameObject.AddComponent<EndingArrivalCue>();arrivalCue.Initialize(font);
             letter.SetActive(Result.letterbox!=LetterboxState.Empty); extraLetters.SetActive(Result.letterbox==LetterboxState.Overflowing);
             suitcase.SetActive(Result.suitcase!=SuitcaseState.Absent); suitcase.transform.localRotation=Quaternion.Euler(0,0,Result.suitcase==SuitcaseState.Worn ? 12 : 0);
             key.SetActive(Result.handle==HandleState.Key); child.SetActive(Result.childPresent); magic.SetActive(Result.condition==EndingCondition.MagicPromise);
             companions.SetActive(Result.condition==EndingCondition.Gang); tickets.SetActive(Result.condition==EndingCondition.Success);
             candle.SetActive(Result.condition==EndingCondition.EmptyBirthday); news.SetActive(Result.condition==EndingCondition.FamousOutside); documents.SetActive(Result.condition==EndingCondition.Debt);
             presentation=gameObject.AddComponent<EndingPresentation>(); presentation.Initialize(font,config.endingGazeSeconds,Restart);
+
             if(Result.condition==EndingCondition.Debt) CreateDebtChoice();
-            guidance.ShowSubtitle($"되돌아온 문\n{DesktopControls.MovementLabel}로 가운데 거실의 빈자리까지 다가가세요.");
+            guidance.ShowSubtitle("편한 위치에서 이야기를 읽어 주세요.\n대사는 클릭이나 Enter, VR 오른손 A로 넘길 수 있습니다.");
         }
         void Update()
         {
-            if(Result==null || CardVisible) return;
+            if(Result==null || CardVisible || Comfort.ComfortController.IsPaused) return;
             if(!seated)
             {
-                var at=transform.InverseTransformPoint(chair.transform.position); at.y=0;
-                if(Vector3.Distance(at,new Vector3(12,0,9))>4) return;
+                if(Debugging.RoomTestMode.Jumping || (incoming!=null && incoming.Phase!=TransitionPhase.Complete)) return;
+                arrivalWait+=Time.deltaTime;
+                bool atViewingPoint=arrivalCue.Contains(chair.transform.position);
+                if(!atViewingPoint && arrivalWait<AutoStartDelay) return;
                 seated=true;
+                arrivalCue.Complete();roomLight.intensity=5;
                 // Keep user-controlled turning and head tracking while the seated scene stops forward travel.
-                foreach(var provider in chair.GetComponents<UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement.ContinuousMoveProvider>()) provider.enabled=false;
-                guidance.HideSubtitle(); story.text=Result.sceneLine;
+                if(!Debugging.RoomTestMode.Enabled && atViewingPoint)
+                    foreach(var provider in chair.GetComponents<UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement.ContinuousMoveProvider>()) provider.enabled=false;
+                story.text="";
+                GameState.Current.LogEvent(Time.time,RoomId,"ending_started",atViewingPoint ? "viewing_point":"automatic");
+                Debug.Log("ENDING_STORY_STARTED: "+Result.endingId);
+                ShowStoryPage();
             }
             Elapsed+=Time.deltaTime;
-            float progress=Mathf.Clamp01(Elapsed/Mathf.Max(1,config.middleAgeSeconds-config.endingQuietSeconds));
-            door.localRotation=Quaternion.Euler(0,Result.handle==HandleState.Closed ? 0 : Mathf.SmoothStep(0,70,progress),0);
-            if(Result.condition==EndingCondition.Gang && progress>.65f) { child.SetActive(false); companions.SetActive(false); }
-            if(Result.condition==EndingCondition.EmptyBirthday) candle.transform.localScale=new Vector3(1,Mathf.Lerp(1,.05f,progress),1);
-            if(Result.condition==EndingCondition.MagicPromise) child.transform.localPosition=new Vector3(12,Mathf.Sin(progress*Mathf.PI)*2,17);
-            if(IsQuiet) { story.text=""; if(debtChoice!=null) debtChoice.SetActive(false); }
-            if(Elapsed>=config.middleAgeSeconds)
-            {
-                CardVisible=true; story.text="";
-                foreach(var label in GetComponentsInChildren<Text>()) label.enabled=false;
+            float target=(storyPage+1f)/EndingStory.PageCount;
+            sceneProgress=Mathf.MoveTowards(sceneProgress,target,Time.deltaTime*.22f);
+            door.localRotation=Quaternion.Euler(0,Result.handle==HandleState.Closed ? 0 : Mathf.SmoothStep(0,70,sceneProgress),0);
+            if(Result.condition==EndingCondition.Gang && storyPage==3) { child.SetActive(false);companions.SetActive(false); }
+            if(Result.condition==EndingCondition.EmptyBirthday)candle.transform.localScale=new Vector3(1,Mathf.Lerp(1,.1f,sceneProgress),1);
+            if(Result.condition==EndingCondition.MagicPromise)child.transform.localPosition=new Vector3(12,Mathf.Sin(sceneProgress*Mathf.PI)*.6f,17);
+        }
+        void ShowStoryPage()
+        {
+            guidance.ShowPage(EndingStory.Speaker(Result,storyPage),EndingStory.Line(Result,storyPage,ChildLine),AdvanceStory,FinishEnding);
+            if(debtChoice!=null)debtChoice.SetActive(storyPage==1);
+        }
+        public void AdvanceStory()
+        {
+            if(!seated || CardVisible || Comfort.ComfortController.IsPaused)return;
+            if(++storyPage>=EndingStory.PageCount) { FinishEnding();return; }
+            ShowStoryPage();
+        }
+
+        public void FinishEnding()
+        {
+                if(!seated || CardVisible)return;
+                CardVisible=true; story.text="";guidance.HideSubtitle();
+                if(debtChoice!=null)debtChoice.SetActive(false);
+                calendar.enabled=false;
                 presentation.Show(GameState.Current,Result,ChildLine);
                 GameState.Current.LogEvent(Time.time,RoomId,"ending_card",Result.endingId);
                 new SaveSystem(config).SaveCheckpoint(GameState.Current,"ending_card",CheckpointPath);
-            }
+                Debug.Log("ENDING_RESULT_SHOWN: "+Result.endingId);
         }
         public void Restart()
         {
@@ -113,19 +150,22 @@ namespace FruitFlyParenting.Ending
         }
         void CreateDebtChoice()
         {
-            var canvas=CorridorUI.Canvas("Debt Response",transform,new Vector3(12,2,12.2f),new Vector2(1600,260),.002f,90); debtChoice=canvas.gameObject;
+            var canvas=CorridorUI.Canvas("Debt Response",Camera.main.transform,new Vector3(0,-.18f,1.5f),new Vector2(1000,56),.001f,141);debtChoice=canvas.gameObject;
             string[] lines={"함께 계획을 세워 보자","대신 갚아 줄 수는 없어"};
             for(int i=0;i<2;i++)
             {
-                int choice=i; var panel=UI.JournalUI.Panel(canvas.transform,"Response "+i,new Vector2(750,130),new Vector2(i==0 ? -400 : 400,0),UI.JournalUI.Sage,24);
-                CorridorUI.Text(panel.transform,"Line",font,lines[i],new Vector2(720,120),Vector2.zero,34).color=Color.white;
-                panel.gameObject.AddComponent<GazeAction>().Configure(()=>
+                int choice=i;
+                UI.InterfaceSkin.TextButton(canvas.transform,"Response "+i,font,lines[i],new Vector2(430,52),new Vector2(i==0 ? -250:250,0),()=>
                 {
                     ChildLine=choice==0 ? "내 책임부터 정리할게요. 함께 계획을 생각해 줘서 고마워요." : "내가 감당할 방법을 찾아볼게요. 이야기를 들어줘서 고마워요.";
-                    GameState.Current.LogEvent(Time.time,RoomId,"ending_response",choice==0 ? "plan_together" : "set_boundary");
-                    new SaveSystem(config).SaveCheckpoint(GameState.Current,"ending_response",CheckpointPath); debtChoice.SetActive(false);
-                },panel,config.endingGazeSeconds);
+                    GameState.Current.LogEvent(Time.time,RoomId,"ending_response",choice==0 ? "plan_together":"set_boundary");
+                    new SaveSystem(config).SaveCheckpoint(GameState.Current,"ending_response",CheckpointPath);
+                    AdvanceStory();
+                },false);
             }
+            UI.JournalUI.Adapt(canvas,new Vector2(1000,56),new Vector2(.5f,0),new Vector2(0,260),false,true);
+            debtChoice.SetActive(false);
         }
+        void OnDestroy() { if(debtChoice!=null)Destroy(debtChoice); }
     }
 }

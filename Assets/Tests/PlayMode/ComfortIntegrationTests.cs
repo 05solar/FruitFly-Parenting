@@ -23,7 +23,8 @@ namespace FruitFlyParenting.Tests.PlayMode
 {
     public sealed class ComfortIntegrationTests
     {
-        InputDevice left;
+        InputDevice left, right;
+        GameObject movementFloor;
         ComfortController comfort;
         WheelchairLocomotion chair;
         string key;
@@ -37,6 +38,7 @@ namespace FruitFlyParenting.Tests.PlayMode
             key = "step14-play-" + Guid.NewGuid(); Time.timeScale = 1;
             InputSystem.RegisterLayout(@"{""name"":""ComfortTestController"",""extend"":""XRController"",""controls"":[{""name"":""thumbstick"",""layout"":""Stick"",""format"":""VEC2"",""usages"":[""Primary2DAxis""]}]}");
             left = InputSystem.AddDevice("ComfortTestController"); InputSystem.SetDeviceUsage(left, CommonUsages.LeftHand);
+            right = InputSystem.AddDevice("ComfortTestController"); InputSystem.SetDeviceUsage(right, CommonUsages.RightHand);
             foreach (var b in Object.FindObjectsByType<GameStateBootstrap>()) Object.Destroy(b.gameObject);
             yield return null;
             SceneManager.sceneLoaded += Inject;
@@ -49,15 +51,19 @@ namespace FruitFlyParenting.Tests.PlayMode
             SceneManager.sceneLoaded -= Inject;
             if (comfort != null && comfort.MenuOpen) comfort.SetMenuOpen(false);
             if (left != null) InputSystem.RemoveDevice(left);
+            if (right != null) InputSystem.RemoveDevice(right);
+            if (movementFloor != null) Object.Destroy(movementFloor);
             PlayerPrefs.DeleteKey(key); PlayerPrefs.Save(); Time.timeScale = 1;
             if (File.Exists("Logs/" + key + ".json")) File.Delete("Logs/" + key + ".json");
             foreach (var b in Object.FindObjectsByType<GameStateBootstrap>()) Object.Destroy(b.gameObject);
             yield return null;
         }
         void Stick(Vector2 value) => InputSystem.QueueDeltaStateEvent((StickControl)left["thumbstick"], value);
+        void Turn(Vector2 value) => InputSystem.QueueDeltaStateEvent((StickControl)right["thumbstick"], value);
 
         [UnityTest] public IEnumerator MovingVignetteNeutralStopAndTurnPreferenceWorkThroughActualProviders()
         {
+            comfort.ToggleSnapTurn(); // Verify the optional continuous-turn mode.
             Object.FindAnyObjectByType<FlyAgent>().gameObject.SetActive(false);
             Stick(Vector2.up); yield return new WaitForSeconds(.8f);
             Assert.That(comfort.VignetteAlpha, Is.GreaterThan(.1f));
@@ -67,10 +73,74 @@ namespace FruitFlyParenting.Tests.PlayMode
             Assert.That(Vector3.Distance(position, chair.transform.position), Is.LessThan(.001f));
             Assert.That(Quaternion.Angle(rotation, chair.transform.rotation), Is.LessThan(.01f));
             comfort.ChangeTurn(-15); Assert.That(chair.ComfortTurnSpeed, Is.EqualTo(15));
-            comfort.ToggleVignette(); Stick(Vector2.right); yield return new WaitForSeconds(1);
+            comfort.ToggleVignette(); Turn(Vector2.right); yield return new WaitForSeconds(1);
             Assert.That(comfort.VignetteAlpha, Is.Zero);
             Assert.That(Quaternion.Angle(rotation, chair.transform.rotation), Is.InRange(10, 17));
-            Stick(Vector2.zero);
+            Turn(Vector2.zero);
+        }
+        [UnityTest] public IEnumerator SnapTurnRequiresReleaseAndDoesNotMoveTheChairCentre()
+        {
+            Object.FindAnyObjectByType<FlyAgent>().gameObject.SetActive(false);
+            Assert.That(chair.UseSnapTurn, Is.True);
+            Turn(Vector2.zero); yield return null; yield return null;
+            var before = chair.transform.rotation; var position = chair.transform.position;
+            Turn(Vector2.right); yield return new WaitForSeconds(1.2f);
+            Assert.That(Quaternion.Angle(before, chair.transform.rotation), Is.EqualTo(30).Within(.2f));
+            Assert.That(Vector3.Distance(position, chair.transform.position), Is.LessThan(.001f));
+            Turn(Vector2.zero); yield return null; yield return null;
+            Turn(Vector2.right); yield return new WaitForSeconds(.5f);
+            Assert.That(Quaternion.Angle(before, chair.transform.rotation), Is.EqualTo(60).Within(.2f));
+            comfort.SetMenuOpen(true); Turn(Vector2.left); yield return new WaitForSecondsRealtime(.3f);
+            comfort.SetMenuOpen(false); yield return new WaitForSeconds(.5f);
+            Assert.That(Quaternion.Angle(before, chair.transform.rotation), Is.EqualTo(60).Within(.2f));
+            Turn(Vector2.zero); yield return null; yield return null;
+            Turn(Vector2.left); yield return new WaitForSeconds(.5f);
+            Assert.That(Quaternion.Angle(before, chair.transform.rotation), Is.EqualTo(30).Within(.2f));
+        }
+        [UnityTest] public IEnumerator VRLeftStickMovesInEightDirectionsWithoutTurningOrFollowingHead()
+        {
+            Object.FindAnyObjectByType<FlyAgent>().gameObject.SetActive(false);
+            movementFloor=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            movementFloor.transform.position=new Vector3(100,-.1f,100);
+            movementFloor.transform.localScale=new Vector3(40,.2f,40);
+            chair.transform.position=new Vector3(100,0,100);
+            Physics.SyncTransforms();
+            Assert.That(chair.GetComponent<DesktopControls>().IsDesktopMode,Is.False);
+            Assert.That(chair.GetComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement.ContinuousMoveProvider>().moveSpeed,Is.EqualTo(1.6f).Within(.001f));
+            Camera.main.transform.localRotation=Quaternion.Euler(35,125,0);
+            var heading=chair.transform.rotation;
+            foreach(var direction in new[]{Vector2.up,Vector2.down,Vector2.left,Vector2.right,
+                new Vector2(1,1),new Vector2(-1,1),new Vector2(1,-1),new Vector2(-1,-1)})
+            {
+                var before=chair.transform.position;
+                Stick(direction); yield return new WaitForSeconds(.6f);
+                var delta=chair.transform.position-before;
+                var expected=heading*new Vector3(direction.normalized.x,0,direction.normalized.y);
+                Assert.That(Vector3.Dot(delta,expected),Is.GreaterThan(.04f),direction.ToString());
+                Assert.That(Vector3.Angle(delta,expected),Is.LessThan(2));
+                Assert.That(Quaternion.Angle(heading,chair.transform.rotation),Is.LessThan(.01f));
+                Assert.That(Mathf.Abs(delta.y),Is.LessThan(.01f));
+                Stick(Vector2.zero); yield return null; yield return null;
+                before=chair.transform.position; yield return new WaitForSeconds(.1f);
+                Assert.That(Vector3.Distance(before,chair.transform.position),Is.LessThan(.001f));
+            }
+            Stick(new Vector2(.03f,.03f)); var at=chair.transform.position;
+            yield return new WaitForSeconds(.3f);
+            Assert.That(Vector3.Distance(at,chair.transform.position),Is.LessThan(.001f),"Neutral stick noise must not drift.");
+            Stick(Vector2.up); yield return new WaitForSeconds(1.6f);
+            at=chair.transform.position; float began=Time.time;
+            yield return new WaitForSeconds(.3f);
+            float straightRate=Vector3.Distance(at,chair.transform.position)/(Time.time-began);
+            Stick(Vector2.one); yield return null; yield return null;
+            at=chair.transform.position; began=Time.time;
+            yield return new WaitForSeconds(.3f);
+            float diagonalRate=Vector3.Distance(at,chair.transform.position)/(Time.time-began);
+            Assert.That(diagonalRate,Is.EqualTo(straightRate).Within(straightRate*.1f));
+            comfort.SetMenuOpen(true); at=chair.transform.position;
+            Turn(Vector2.right); yield return new WaitForSecondsRealtime(.3f);
+            Assert.That(chair.transform.position,Is.EqualTo(at));
+            Assert.That(Quaternion.Angle(heading,chair.transform.rotation),Is.LessThan(.01f));
+            Stick(Vector2.zero); Turn(Vector2.zero); comfort.SetMenuOpen(false);
         }
         [UnityTest] public IEnumerator WorldAnchoredGazeMenuPausesAndHeightChangesOnlyUnderBlackCurtain()
         {

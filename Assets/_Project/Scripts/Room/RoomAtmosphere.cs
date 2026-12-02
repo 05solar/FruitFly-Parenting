@@ -52,15 +52,18 @@ namespace FruitFlyParenting.Room
         }
         public static void ApplyLighting(LifeStage stage,float progress,Light[] lights=null)
         {
-            RenderSettings.ambientMode=AmbientMode.Flat;
+            RenderSettings.ambientMode=AmbientMode.Trilight;
+            RenderSettings.reflectionIntensity=.35f;
             Color ambient=stage==LifeStage.Infant ? new Color(.62f,.57f,.47f):stage==LifeStage.Childhood ? new Color(.52f,.64f,.68f):
                 stage==LifeStage.Adolescence ? new Color(.43f,.46f,.60f):new Color(.54f,.53f,.50f);
-            RenderSettings.ambientLight=Color.Lerp(ambient,ambient*.86f,progress);
-            Color sun=stage==LifeStage.Infant ? new Color(1,.88f,.69f):stage==LifeStage.Childhood ? new Color(.88f,.96f,1):
-                stage==LifeStage.Adolescence ? new Color(.68f,.72f,1):new Color(1,.88f,.72f);
+            RenderSettings.ambientSkyColor=Color.Lerp(new Color(.78f,.81f,.84f),ambient,.2f);
+            RenderSettings.ambientEquatorColor=Color.Lerp(ambient,ambient*.92f,progress);
+            RenderSettings.ambientGroundColor=new Color(.29f,.27f,.24f);
+            Color sun=stage==LifeStage.Infant ? new Color(1,.96f,.89f):stage==LifeStage.Childhood ? new Color(.95f,.98f,1):
+                stage==LifeStage.Adolescence ? new Color(.84f,.87f,1):new Color(1,.96f,.9f);
             if(lights==null)lights=Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
             foreach(var light in lights)if(light!=null && light.type==LightType.Directional)
-            {light.color=sun;light.intensity=stage==LifeStage.Adolescence ? .62f:.78f;}
+            {light.color=sun;light.intensity=stage==LifeStage.Adolescence ? .8f:1.05f;light.shadows=LightShadows.Soft;}
         }
     }
 }

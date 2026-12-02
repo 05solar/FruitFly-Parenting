@@ -9,7 +9,7 @@ namespace FruitFlyParenting.Data
     {
         [Header("프롤로그와 중년기")]
         public float prologueSeconds=60;
-        public float middleAgeSeconds=180;
+        public float middleAgeSeconds=45;
         public float endingQuietSeconds=15;
         public float endingGazeSeconds=2;
         [Header("스탯 공통 (스펙 4.1)")]
@@ -160,6 +160,8 @@ namespace FruitFlyParenting.Data
         public float preferenceGrowthWeight = 0.5f;
         public float preferenceLearningRate = 0.05f;
         public float preferenceVisitGainLimit = 1f;
+        public float appleItemPreferenceGain = .08f;
+        public float appleItemPreferenceLimit = .8f;
         public float restStressNeedWeight = 1.5f;
         public float exerciseHealthNeedWeight = 1f;
         public float choiceNoiseAmplitude = 0.1f;

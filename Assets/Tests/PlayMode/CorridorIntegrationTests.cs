@@ -25,7 +25,7 @@ namespace FruitFlyParenting.Tests.PlayMode
         WheelchairLocomotion chair;
         FlyAgent fly;
         NavMeshAgent agent;
-        InputDevice left;
+        InputDevice left, right;
         string checkpoint;
         float oldScale;
         [UnitySetUp] public IEnumerator SetUp()
@@ -37,18 +37,21 @@ namespace FruitFlyParenting.Tests.PlayMode
             checkpoint=Path.GetFullPath("Logs/corridor-test-"+System.Guid.NewGuid().ToString("N")+".json");
             InputSystem.RegisterLayout(@"{""name"":""Step06Controller"",""extend"":""XRController"",""controls"":[{""name"":""thumbstick"",""layout"":""Stick"",""format"":""VEC2"",""usages"":[""Primary2DAxis""]}]}");
             left=InputSystem.AddDevice("Step06Controller"); InputSystem.SetDeviceUsage(left,CommonUsages.LeftHand);
+            right=InputSystem.AddDevice("Step06Controller"); InputSystem.SetDeviceUsage(right,CommonUsages.RightHand);
             SceneManager.sceneLoaded+=InjectSave;
             yield return SceneManager.LoadSceneAsync("01_Infant");
             SceneManager.sceneLoaded-=InjectSave;
             infant=Object.FindAnyObjectByType<InfantRoomController>(); flow=infant.Transition;
             chair=Object.FindAnyObjectByType<WheelchairLocomotion>(); fly=Object.FindAnyObjectByType<FlyAgent>(); agent=fly.GetComponent<NavMeshAgent>();
             yield return null; Time.timeScale=10;
+            chair.UseSnapTurn=false; // This suite steers continuously to test corridor clearance.
         }
         void InjectSave(Scene scene,LoadSceneMode mode) => Object.FindAnyObjectByType<InfantRoomController>().CheckpointPath=checkpoint;
         [UnityTearDown] public IEnumerator TearDown()
         {
             SceneManager.sceneLoaded-=InjectSave;
             if(left!=null) InputSystem.RemoveDevice(left);
+            if(right!=null) InputSystem.RemoveDevice(right);
             // The destination now has live gameplay; remove it before tests that build a room without loading a scene.
             if(flow!=null)
             {
@@ -68,6 +71,7 @@ namespace FruitFlyParenting.Tests.PlayMode
             if(File.Exists(checkpoint)) File.Delete(checkpoint);
         }
         void Stick(Vector2 value) => InputSystem.QueueDeltaStateEvent((StickControl)left["thumbstick"],value);
+        void Turn(Vector2 value) => InputSystem.QueueDeltaStateEvent((StickControl)right["thumbstick"],value);
         void HoldFly() { fly.enabled=false; agent.isStopped=true; agent.ResetPath(); agent.velocity=Vector3.zero; }
         IEnumerator Visit(string id)
         {
@@ -86,10 +90,8 @@ namespace FruitFlyParenting.Tests.PlayMode
         }
         void SteerTo(Vector3 target)
         {
-            Vector3 delta=target-chair.transform.position;
-            float yaw=Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg;
-            float turn=Mathf.DeltaAngle(chair.transform.eulerAngles.y,yaw);
-            Stick(new Vector2(Mathf.Clamp(turn/15,-1,1),Mathf.Abs(turn)<30 ? 1 : 0));
+            Vector3 delta=chair.transform.InverseTransformDirection(target-chair.transform.position);
+            Stick(Vector2.ClampMagnitude(new Vector2(delta.x,delta.z),1));
         }
         IEnumerator EnterCorridor()
         {
@@ -228,14 +230,14 @@ namespace FruitFlyParenting.Tests.PlayMode
             Stick(Vector2.zero); yield return new WaitForSeconds(1);
             Vector3 centre=chair.transform.position;
             float yaw=chair.transform.eulerAngles.y, total=0, deadline=Time.realtimeSinceStartup+8;
-            Stick(Vector2.right);
+            Turn(Vector2.right);
             while(total<360)
             {
                 Assert.Less(Time.realtimeSinceStartup,deadline); yield return null;
                 float next=chair.transform.eulerAngles.y; total+=Mathf.Abs(Mathf.DeltaAngle(yaw,next)); yaw=next;
                 Assert.Less(Vector3.Distance(centre,chair.transform.position),.02f);
             }
-            Stick(Vector2.zero); yield return new WaitForSeconds(1);
+            Turn(Vector2.zero); yield return new WaitForSeconds(1);
             var body=chair.GetComponent<CharacterController>();
             foreach(var collider in flow.Corridor.GetComponentsInChildren<Collider>().Where(c=>!c.isTrigger && c.name!="Floor"))
                 Assert.IsFalse(Physics.ComputePenetration(body,chair.transform.position,chair.transform.rotation,collider,collider.transform.position,collider.transform.rotation,out _,out float depth) && depth>.02f);

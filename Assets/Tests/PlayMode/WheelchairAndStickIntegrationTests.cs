@@ -79,12 +79,13 @@ namespace FruitFlyParenting.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator OnlyLeftStick_DrivesAndTurns_WithBraking()
+        public IEnumerator LeftStickTranslatesAndRightStickTurns_WithBraking()
         {
             fly.gameObject.SetActive(false);
             Vector3 initial = chair.transform.position;
             Quaternion rotation = chair.transform.rotation;
-            Stick(right, Vector2.one);
+            chair.UseSnapTurn=true;
+            Stick(right, Vector2.up);
             InputSystem.QueueDeltaStateEvent((AxisControl)right["trigger"], 1f);
             yield return new WaitForSeconds(0.4f);
             Assert.Less(Vector3.Distance(Flat(initial), Flat(chair.transform.position)), 0.01f);
@@ -99,7 +100,12 @@ namespace FruitFlyParenting.Tests.PlayMode
             Assert.Less(Vector3.Distance(Flat(stopped), Flat(chair.transform.position)), 0.01f);
             Stick(left, Vector2.right);
             yield return new WaitForSeconds(1f);
-            Assert.That(Quaternion.Angle(rotation, chair.transform.rotation), Is.InRange(10f, 35f));
+            Assert.That(Quaternion.Angle(rotation, chair.transform.rotation), Is.LessThan(.1f));
+            Assert.Greater(Vector3.Dot(chair.transform.position-stopped,rotation*Vector3.right),.15f);
+            Stick(left,Vector2.zero); yield return null; yield return null;
+            stopped=chair.transform.position;
+            Stick(right,Vector2.right); yield return new WaitForSeconds(.5f);
+            Assert.That(Quaternion.Angle(rotation, chair.transform.rotation), Is.EqualTo(30).Within(.2f));
             Assert.Less(Vector3.Distance(Flat(stopped), Flat(chair.transform.position)), 0.01f);
             Assert.AreEqual(0, GameState.Current.Relationship.TotalInterventionCount);
         }

@@ -35,6 +35,7 @@ namespace FruitFlyParenting.Wheelchair
         public bool IsDesktopMode { get; private set; }
         public bool Looking { get; private set; }
         public Vector2 MoveInput { get; private set; }
+        public Transform MovementReference => viewer != null ? viewer.transform : transform;
         public bool ToolExtended => tip != null && tip.enabled && IsDesktopMode;
 
         void Start()
@@ -101,7 +102,7 @@ namespace FruitFlyParenting.Wheelchair
                 }
             }
             bool useTool = focused && mouse != null && mouse.leftButton.isPressed && chair.enabled &&
-                !chair.ComfortInputBlocked && Time.timeScale > 0 && GazeAction.PointerTarget(InteractionRay(viewer)) == null;
+                !chair.ComfortInputBlocked && !AppleThrower.BlocksToolInput && !Corridor.TransitionView.BlocksGameplayInput && Time.timeScale > 0 && GazeAction.PointerTarget(InteractionRay(viewer)) == null;
             if (tip != null) tip.enabled = useTool;
             if (stick != null) stick.enabled = useTool;
             if (hand != null)

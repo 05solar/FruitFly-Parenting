@@ -13,12 +13,15 @@ namespace FruitFlyParenting.Ending
         static readonly List<GazeAction> active = new List<GazeAction>();
         Action action;
         Image background;
+        Text label;
+        Color labelColor;
         float elapsed,seconds,armedAt;
         bool fired;
         bool usableWhilePaused;
+        bool dwellEnabled=true;
         Color normalColor = UI.JournalUI.Sage;
         public float Progress=>Mathf.Clamp01(elapsed/seconds);
-        public void Configure(Action callback,Image panel,float duration,bool allowWhilePaused=false) { action=callback; background=panel; if(panel!=null) normalColor=panel.color; seconds=Mathf.Max(.2f,duration); usableWhilePaused=allowWhilePaused; }
+        public void Configure(Action callback,Image panel,float duration,bool allowWhilePaused=false,bool allowDwell=true) { action=callback; background=panel; if(panel!=null) normalColor=panel.color; else {label=GetComponentInChildren<Text>();if(label!=null)labelColor=label.color;} seconds=Mathf.Max(.2f,duration); usableWhilePaused=allowWhilePaused; dwellEnabled=allowDwell; }
         void OnEnable() { if(!active.Contains(this)) active.Add(this); elapsed=0; fired=false; armedAt=Time.unscaledTime+1; }
         void OnDisable() => active.Remove(this);
         public static GazeAction PointerTarget(Ray ray)
@@ -50,6 +53,7 @@ namespace FruitFlyParenting.Ending
             bool desktop=DesktopControls.Current!=null && DesktopControls.Current.IsDesktopMode;
             var ray=desktop ? DesktopControls.InteractionRay(camera) : new Ray(camera.transform.position,camera.transform.forward);
             bool focused=PointerTarget(ray)==this;
+            if(label!=null)label.color=focused ? Color.white:labelColor;
             if(desktop)
             {
                 elapsed=0;
@@ -57,7 +61,7 @@ namespace FruitFlyParenting.Ending
                 if(focused && Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame) { fired=false; Activate(); }
                 return;
             }
-            if(!focused) { elapsed=0; fired=false; } else if(!fired) elapsed+=Time.unscaledDeltaTime;
+            if(!focused) { elapsed=0; fired=false; } else if(!fired && dwellEnabled) elapsed+=Time.unscaledDeltaTime;
             if(background!=null) background.color=Color.Lerp(normalColor,Color.white,Progress*.3f);
             if(elapsed>=seconds) Activate();
         }

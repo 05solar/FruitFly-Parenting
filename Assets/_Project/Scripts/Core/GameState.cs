@@ -45,6 +45,7 @@ namespace FruitFlyParenting.Core
         public List<ItemRevisitEntry> itemRevisits = new List<ItemRevisitEntry>();
         public List<EventLogEntry> eventLog = new List<EventLogEntry>();
         public List<TagMemoryEntry> tagMemory = new List<TagMemoryEntry>();
+        public List<ItemAffinityEntry> itemAffinities = new List<ItemAffinityEntry>();
     }
 
     // 회차 전체에 걸친 상태를 들고 있는 순수 C# 클래스.
@@ -220,6 +221,7 @@ namespace FruitFlyParenting.Core
                 totalInterventionCount = Relationship.TotalInterventionCount,
                 autonomousVisitCount = Relationship.AutonomousVisitCount,
                 tagMemory = Preferences.Snapshot(),
+                itemAffinities = Preferences.ItemSnapshot(),
             };
 
             foreach (var kvp in Relationship.ItemRevisitCounts)
@@ -264,6 +266,7 @@ namespace FruitFlyParenting.Core
             state.Relationship.AdjustTrust(trustDelta, "save_load_restore");
             state.Relationship.RestoreCounters(data.totalInterventionCount, data.autonomousVisitCount, data.itemRevisits);
             state.Preferences.Restore(data.tagMemory);
+            state.Preferences.RestoreItems(data.itemAffinities);
 
             state.eventLog.AddRange(data.eventLog);
 

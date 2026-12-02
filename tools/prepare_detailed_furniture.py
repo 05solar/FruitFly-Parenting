@@ -5,6 +5,7 @@ cached and checked against the upstream MD5; provenance includes SHA-256 hashes.
 """
 import hashlib
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -16,12 +17,29 @@ from convert_fly_clothing import transform
 ROOT = Path('Assets/_Project/Art/ThirdParty/DetailedFurniture')
 IDS = ['modern_arm_chair_01', 'modern_coffee_table_01',
        'modern_wooden_cabinet', 'sofa_02', 'dining_table']
+NEW_IDS = ['metal_office_desk', 'SchoolChair_01', 'vintage_day_bed',
+           'sofa_03', 'mid_century_lounge_chair', 'modern_coffee_table_02',
+           'Sofa_01', 'Rockingchair_01', 'vintage_cabinet_01', 'CoffeeTable_01',
+           'drawer_cabinet', 'painted_wooden_bench', 'dining_chair_02',
+           'WoodenChair_01', 'painted_wooden_cabinet_02']
+IDS += NEW_IDS
+
+def get(url, timeout=60):
+    for attempt in range(4):
+        try:
+            response = requests.get(url, timeout=timeout)
+            response.raise_for_status()
+            return response
+        except requests.RequestException:
+            if attempt == 3:
+                raise
+            time.sleep(attempt + 1)
 
 
 def fetch(entry, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists() or hashlib.md5(path.read_bytes()).hexdigest() != entry['md5']:
-        response = requests.get(entry['url'], timeout=120)
+        response = get(entry['url'], timeout=120)
         response.raise_for_status()
         if hashlib.md5(response.content).hexdigest() != entry['md5']:
             raise ValueError('Download checksum mismatch: ' + str(path))
@@ -32,9 +50,9 @@ def fetch(entry, path):
 
 def prepare(asset):
     folder = ROOT / asset
-    files = requests.get('https://api.polyhaven.com/files/' + asset, timeout=60).json()
-    info = requests.get('https://api.polyhaven.com/info/' + asset, timeout=60).json()
-    entry = files['gltf']['1k']['gltf']
+    files = get('https://api.polyhaven.com/files/' + asset).json()
+    info = get('https://api.polyhaven.com/info/' + asset).json()
+    entry = files['gltf']['2k' if asset in NEW_IDS else '1k']['gltf']
     provenance = [fetch(entry, folder / (asset + '.gltf'))]
     for name, dependency in entry['include'].items():
         provenance.append(fetch(dependency, folder / name))
@@ -94,9 +112,21 @@ def prepare(asset):
     for i, mat in enumerate(doc['materials']):
         pbr = mat['pbrMetallicRoughness']
         name = f'{asset}_{i}'
-        albedo = texture(pbr['baseColorTexture'])
-        normal = texture(mat['normalTexture'])
-        arm = np.array(Image.open(folder / texture(pbr['metallicRoughnessTexture'])).convert('RGB'))
+        if 'baseColorTexture' in pbr:
+            albedo = texture(pbr['baseColorTexture'])
+        else:
+            albedo = f'{name}_base.png'
+            color = np.rint(np.power(np.array(pbr.get('baseColorFactor', [1, 1, 1, 1])[:3]), 1 / 2.2) * 255).astype(np.uint8)
+            Image.fromarray(np.tile(color, (4, 4, 1))).save(folder / albedo)
+        if 'normalTexture' in mat:
+            normal = texture(mat['normalTexture'])
+        else:
+            normal = f'{name}_normal.png'
+            Image.new('RGB', (4, 4), (128, 128, 255)).save(folder / normal)
+        if 'metallicRoughnessTexture' in pbr:
+            arm = np.array(Image.open(folder / texture(pbr['metallicRoughnessTexture'])).convert('RGB'))
+        else:
+            arm = np.full((4, 4, 3), 255, dtype=np.uint8)
         packed = np.zeros((*arm.shape[:2], 4), dtype=np.uint8)
         packed[:, :, 0] = np.rint(arm[:, :, 2] * pbr.get('metallicFactor', 1)).astype(np.uint8)
         packed[:, :, 3] = np.rint(255 - arm[:, :, 1] * pbr.get('roughnessFactor', 1)).astype(np.uint8)
@@ -116,7 +146,7 @@ def prepare(asset):
 def fabric():
     asset = 'fabric_pattern_05'
     folder = ROOT / asset
-    files = requests.get('https://api.polyhaven.com/files/' + asset, timeout=60).json()
+    files = get('https://api.polyhaven.com/files/' + asset).json()
     downloads = []
     for kind, remote in [('diff', 'col_01'), ('nor_gl', 'nor_gl'), ('rough', 'rough')]:
         remote=next(key for key in files if key.lower()==remote.lower())
@@ -129,15 +159,32 @@ def fabric():
             'license': 'CC0-1.0', 'downloads': downloads}
 
 
+def surface(asset):
+    folder = ROOT / asset
+    files = get('https://api.polyhaven.com/files/' + asset).json()
+    downloads = []
+    for kind in ['diff', 'nor_gl', 'rough']:
+        remote = next(k for k in files if k.lower() == kind or (kind == 'diff' and k.lower() == 'diffuse'))
+        downloads.append(fetch(files[remote]['2k']['jpg'], folder / (kind + '.jpg')))
+    rough = np.array(Image.open(folder / 'rough.jpg').convert('L'))
+    packed = np.zeros((*rough.shape, 4), dtype=np.uint8)
+    packed[:, :, 3] = 255 - rough
+    Image.fromarray(packed).save(folder / 'metal_smooth.png')
+    return {'id': asset, 'source': 'https://polyhaven.com/a/' + asset,
+            'license': 'CC0-1.0', 'downloads': downloads}
+
+
 if __name__ == '__main__':
     ROOT.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         models = list(pool.map(prepare, IDS))
     textile = fabric()
-    (ROOT / 'catalog.json').write_text(json.dumps({'models': models, 'textile': textile}, indent=2) + '\n')
+    surfaces = [surface(s) for s in ['plastered_wall_02', 'concrete_floor_02', 'wood_floor_deck', 'herringbone_parquet', 'laminate_floor_02', 'marble_01', 'marble_tiles', 'quatrefoil_jacquard_fabric']]
+    (ROOT / 'catalog.json').write_text(json.dumps({'models': models, 'textile': textile, 'surfaces': surfaces}, indent=2) + '\n')
     attribution = 'Detailed furniture and textile: Poly Haven, CC0 1.0.\nhttps://polyhaven.com/license\nhttps://creativecommons.org/publicdomain/zero/1.0/\n\n'
     attribution += '\n'.join(f"{m['name']} by {m['author']} — {m['source']}" for m in models)
-    attribution += '\nTextile: ' + textile['source'] + '\n\nDerived OBJ meshes preserve UVs and normals; 1K PBR maps repacked for Unity URP.\n'
+    attribution += '\nTextile: ' + textile['source'] + '\n' + '\n'.join(s['source'] for s in surfaces)
+    attribution += '\n\nDerived OBJ meshes preserve UVs and normals; 1K/2K PBR maps repacked for Unity URP.\n'
     (ROOT / 'License.txt').write_text(attribution, encoding='utf-8')
     Path('Assets/StreamingAssets/Detailed-Furniture-Attribution.txt').write_text(attribution, encoding='utf-8')
     print(json.dumps([(m['id'], m['triangles']) for m in models]))

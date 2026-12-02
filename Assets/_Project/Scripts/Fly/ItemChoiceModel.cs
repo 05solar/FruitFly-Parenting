@@ -24,9 +24,9 @@ namespace FruitFlyParenting.Fly
     public sealed class ItemChoiceScore
     {
         public string Id;
-        public double BaseAttraction, Preference, Avoidance, Need, Noise, SoftmaxProbability, Probability;
+        public double BaseAttraction, Preference, ItemAffinity, Avoidance, Need, Noise, SoftmaxProbability, Probability;
         public int Tickets;
-        public double Score => BaseAttraction + Preference - Avoidance + Need + Noise;
+        public double Score => BaseAttraction + Preference + ItemAffinity - Avoidance + Need + Noise;
     }
     public sealed class ItemChoiceDecision
     {
@@ -64,7 +64,8 @@ namespace FruitFlyParenting.Fly
             if (filtered.Count > 0) available = filtered; // Only-one-candidate exception from 03.
             if (available.Count == 0) throw new ArgumentException("No reachable candidates.");
             if (available.Select(c => c.Id).Distinct().Count() != available.Count) throw new ArgumentException("Duplicate candidate IDs.");
-            bool uniform = stage == LifeStage.Infant && elapsed < config.freeRoamDurationSeconds;
+            bool freeRoam = stage == LifeStage.Infant && elapsed < config.freeRoamDurationSeconds;
+            bool uniform = freeRoam && !available.Any(c=>state.Preferences.GetItemAffinity(c.Id)>0);
             float floor = uniform ? 1f : ExplorationFloor(stage);
             var scores = new List<ItemChoiceScore>();
             foreach (var candidate in available)
@@ -82,16 +83,19 @@ namespace FruitFlyParenting.Fly
                 }
                 int count = Math.Max(1, candidate.Tags.Length);
                 scores.Add(new ItemChoiceScore { Id = candidate.Id, BaseAttraction = candidate.BaseAttraction,
+                    ItemAffinity = state.Preferences.GetItemAffinity(candidate.Id),
                     Preference = preference / count, Avoidance = avoidance / count, Need = need,
                     Noise = !uniform && addNoise ? (Draw() * 2 - 1) * config.choiceNoiseAmplitude : 0,
                     Tickets = candidate.Tickets });
             }
-            double max = scores.Max(s => s.Score);
-            double denominator = scores.Sum(s => Math.Exp(s.Score - max) * s.Tickets);
+            // Early exploration remains neutral except for apples the player actually rewarded.
+            double ChoiceScore(ItemChoiceScore score) => freeRoam ? score.ItemAffinity:score.Score;
+            double max = scores.Max(ChoiceScore);
+            double denominator = scores.Sum(s => Math.Exp(ChoiceScore(s) - max) * s.Tickets);
             double tickets = scores.Sum(s => (double)s.Tickets);
             foreach (var score in scores)
             {
-                score.SoftmaxProbability = Math.Exp(score.Score - max) * score.Tickets / denominator;
+                score.SoftmaxProbability = Math.Exp(ChoiceScore(score) - max) * score.Tickets / denominator;
                 score.Probability = (1 - floor) * score.SoftmaxProbability + floor * score.Tickets / tickets;
             }
             return new ItemChoiceDecision { Candidates = scores.AsReadOnly(), ExplorationFloor = floor, UniformPhase = uniform };

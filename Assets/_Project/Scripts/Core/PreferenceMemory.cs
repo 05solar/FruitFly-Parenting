@@ -11,12 +11,40 @@ namespace FruitFlyParenting.Core
         public float preference, avoidance;
     }
 
-    // Run-scoped memory. No item IDs, transforms, scene lifecycles or random draws.
+    [Serializable]
+    public struct ItemAffinityEntry { public string itemId; public float affinity; }
+
+    // Run-scoped tag learning and small, item-specific food rewards.
     public sealed class PreferenceMemory
     {
         readonly GameBalanceConfig config;
         readonly Dictionary<string, float> preferences = new Dictionary<string, float>();
         readonly Dictionary<string, float> avoidance = new Dictionary<string, float>();
+        readonly Dictionary<string, float> itemAffinities = new Dictionary<string, float>();
+        public float GetItemAffinity(string id) => id!=null && itemAffinities.TryGetValue(id,out var value) ? value:0;
+        public float RewardApple(string id)
+        {
+            if(string.IsNullOrEmpty(id))return 0;
+            float before=GetItemAffinity(id);
+            float after=Math.Clamp(before+Math.Max(0,config.appleItemPreferenceGain),0,Math.Max(0,config.appleItemPreferenceLimit));
+            itemAffinities[id]=after;return after-before;
+        }
+        public List<ItemAffinityEntry> ItemSnapshot()
+        {
+            var entries=new List<ItemAffinityEntry>();
+            foreach(var pair in itemAffinities)entries.Add(new ItemAffinityEntry{itemId=pair.Key,affinity=pair.Value});
+            return entries;
+        }
+        public void RestoreItems(IEnumerable<ItemAffinityEntry> entries)
+        {
+            itemAffinities.Clear();if(entries==null)return;
+            foreach(var entry in entries)
+            {
+                if(string.IsNullOrEmpty(entry.itemId))continue;
+                RequireFinite(entry.affinity);
+                itemAffinities[entry.itemId]=Math.Clamp(entry.affinity,0,Math.Max(0,config.appleItemPreferenceLimit));
+            }
+        }
         public PreferenceMemory(GameBalanceConfig config)
         {
             this.config = config;

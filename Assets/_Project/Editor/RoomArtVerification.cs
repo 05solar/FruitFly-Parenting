@@ -48,7 +48,7 @@ namespace FruitFlyParenting.Editor
                         foreach(var r in renderers) bounds.Encapsulate(r.bounds);
                         if(bounds.size.x>3.81f || bounds.size.z>3.41f)throw new Exception("Activity exceeds allocated bay: "+slot.ItemId+" "+bounds.size);
                         var local=room.transform.InverseTransformPoint(bounds.center);
-                        if(local.x-bounds.extents.x<.8f || local.x+bounds.extents.x>23.2f || local.z-bounds.extents.z<.8f || local.z+bounds.extents.z>21.2f)
+                        if(local.x-bounds.extents.x<.8f || local.x+bounds.extents.x>23.2f || local.z-bounds.extents.z<RoomArt.SouthWallZ+.8f || local.z+bounds.extents.z>RoomArt.NorthWallZ-.8f)
                             throw new Exception("Activity outside room margin: "+slot.ItemId);
                         if(local.z-bounds.extents.z<12.5f && local.z+bounds.extents.z>9f)throw new Exception("Activity blocks centre passage: "+slot.ItemId);
                         if(slot.InteractionRadius<RoomArt.FurnitureInteractionRadius)throw new Exception("Furniture approach distance mismatch: "+slot.ItemId);

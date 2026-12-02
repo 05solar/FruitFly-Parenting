@@ -48,7 +48,7 @@ namespace FruitFlyParenting.Room
         void Begin()
         {
             if(HasEntered) return;
-            CheckpointPath=CheckpointPath??incoming?.CheckpointPath; Timeline=new RoomTimeline(config); room.GrowthTimeline=Timeline;
+            CheckpointPath=CheckpointPath??incoming?.CheckpointPath; Timeline=new RoomTimeline(config, Debugging.RoomTestMode.Enabled); room.GrowthTimeline=Timeline;
             effects=new YoungAdultItemEffects(config,GameState.Current); saves=new SaveSystem(config);
             room.ConfigureLifeStage(LifeStage.YoungAdult); room.RefreshItemSlots(); room.ResetVisits(); GameState.Current.CurrentRoomId=RoomId;
             contact=fly.GetComponent<FlyContactReceiver>(); contact.ContactsEnabled=false;
@@ -71,9 +71,9 @@ namespace FruitFlyParenting.Room
         {
             bool ready=Timeline.DoorOpen && !gambling.IsPlaying;
             exitDoor.SetActive(!Timeline.DoorOpen || gambling.IsPlaying); outgoing.SourceExitOpen=ready; contact.ContactsEnabled=!gambling.IsPlaying;
-            room.ConfigureExit(ready,Timeline.ExitOnly,room.transform.TransformPoint(new Vector3(23,0,12.1f)),config.roomExitChoiceWeight);
+            room.ConfigureExit(ready && !Debugging.RoomTestMode.Enabled,Timeline.ExitOnly,room.transform.TransformPoint(new Vector3(23,0,12.1f)),config.roomExitChoiceWeight);
             if(Timeline.DoorOpen && !wasOpen) { wasOpen=true; GameState.Current.LogEvent(Time.time,RoomId,"door_open","elapsed="+Timeline.Elapsed); }
-            if(ready && (!exitDirected || (Timeline.ExitOnly && !exitOnlyDirected)))
+            if(!Debugging.RoomTestMode.Enabled && ready && (!exitDirected || (Timeline.ExitOnly && !exitOnlyDirected)))
             { fly.HeadToExit(); exitDirected=true; exitOnlyDirected=Timeline.ExitOnly; }
             if(!tomorrowSpoken && Timeline.Elapsed>=Mathf.Max(config.roomEarliestExitSeconds,config.roomDoorOpenSeconds)*config.youngAdultTomorrowFraction && !gambling.IsPlaying)
             { tomorrowSpoken=true; Say("youngadult_tomorrow","내일은 내가 알아서 해 볼게."); }
@@ -82,7 +82,7 @@ namespace FruitFlyParenting.Room
         void Visit(ItemSlot slot,bool first)
         {
             if(leaving || gambling.IsPlaying) return;
-            if(first && Timeline.EffectsEnabled && slot.ItemId=="youngadult_gambling" && gambling.Play())
+            if(!Debugging.RoomTestMode.Enabled && first && Timeline.EffectsEnabled && slot.ItemId=="youngadult_gambling" && gambling.Play())
             {
                 pendingGambling=slot; pendingContext=slot.LastVisitContext; exitDoor.SetActive(true); outgoing.SourceExitOpen=false; contact.ContactsEnabled=false;
                 GameState.Current.LogEvent(Time.time,RoomId,"gambling_montage_started","first_visit"); Save("gambling_started"); return;

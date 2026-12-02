@@ -26,26 +26,30 @@ namespace FruitFlyParenting.Ending
         public void Initialize(Font value,float dwell,Action restartAction)
         {
             font=value; gazeSeconds=dwell; restart=restartAction;
-            root=CorridorUI.Canvas("Ending Card",transform,new Vector3(12,2.1f,12.2f),new Vector2(1800,1150),.002f,100).transform;
-            CorridorUI.Image(root,"Panel",new Vector2(1800,1150),Vector2.zero,new Color(.04f,.08f,.11f));
-            UI.JournalUI.Icon(root,6,new Vector2(0,490),55,UI.JournalUI.Sage);
-            titleText=CorridorUI.Text(root,"Title",font,"",new Vector2(1640,90),new Vector2(0,390),56);
-            CorridorUI.Text(root,"Memories heading",font,"결정적 경험 3개",new Vector2(1580,52),new Vector2(0,302),30);
+            root=CorridorUI.Canvas("Ending Card",transform,new Vector3(12,2.1f,12.2f),new Vector2(1020,680),.0015f,100).transform;
+            UI.InterfaceSkin.Panel(root,"Panel",new Vector2(1020,680),Vector2.zero);
+            UI.InterfaceSkin.Label(root,"Chapter",font,"엔딩",new Vector2(900,32),new Vector2(0,284),18,UI.InterfaceSkin.Secondary);
+            titleText=UI.InterfaceSkin.Label(root,"Title",font,"",new Vector2(900,70),new Vector2(0,220),36);
+            titleText.resizeTextForBestFit=true;titleText.resizeTextMinSize=30;titleText.resizeTextMaxSize=36;
+            UI.InterfaceSkin.Rule(root,new Vector2(900,1),new Vector2(0,170));
+            UI.InterfaceSkin.Label(root,"Memories heading",font,"주요 경험",new Vector2(520,38),new Vector2(-190,130),22,UI.InterfaceSkin.Secondary);
             for(int i=0;i<3;i++)
             {
-                var row=UI.JournalUI.Panel(root,"Memory row "+i,new Vector2(1580,104),new Vector2(0,210-i*128),UI.JournalUI.Soft,18).transform;
-                memoryLabels[i]=UI.JournalUI.Text(row,"Experience",font,"",new Vector2(1480,48),new Vector2(0,21),32);
-                memoryLabels[i].resizeTextForBestFit=true; memoryLabels[i].resizeTextMinSize=26; memoryLabels[i].resizeTextMaxSize=32;
-                memoryEffects[i]=UI.JournalUI.Text(row,"Changes",font,"",new Vector2(1480,42),new Vector2(0,-25),26,UI.JournalUI.Muted);
+                var row=UI.JournalUI.Rect(root,"Memory row "+i,new Vector2(530,88),new Vector2(-185,57-i*94));
+                UI.InterfaceSkin.Rule(row,new Vector2(480,1),new Vector2(0,-44));
+                memoryLabels[i]=UI.InterfaceSkin.Label(row,"Experience",font,"",new Vector2(480,40),new Vector2(0,19),25);
+                memoryLabels[i].resizeTextForBestFit=true;memoryLabels[i].resizeTextMinSize=22;memoryLabels[i].resizeTextMaxSize=25;
+                memoryEffects[i]=UI.InterfaceSkin.Label(row,"Changes",font,"",new Vector2(480,34),new Vector2(0,-20),18,UI.InterfaceSkin.Secondary);
             }
-            CorridorUI.Text(root,"Child heading",font,"대사",new Vector2(1580,44),new Vector2(0,-130),24).color=UI.JournalUI.Sage;
-            text=CorridorUI.Text(root,"Result",font,"",new Vector2(1480,110),new Vector2(0,-203),36);
-            text.resizeTextForBestFit=true; text.resizeTextMinSize=30; text.resizeTextMaxSize=36;
-            totals=CorridorUI.Text(root,"Totals",font,"",new Vector2(1580,48),new Vector2(0,-303),28);
-            selectionHint=CorridorUI.Text(root,"Selection hint",font,"",new Vector2(1580,40),new Vector2(0,-350),22);
-            Button(root,"회고 갤러리",new Vector2(-380,-460),()=>ShowGallery());
-            Button(root,"다시 시작",new Vector2(380,-460),restart);
-            UI.JournalUI.Adapt(root.GetComponent<Canvas>(),new Vector2(1800,1150),Vector2.one*.5f,Vector2.zero);
+            var quote=UI.JournalUI.Rect(root,"Child letter",new Vector2(310,320),new Vector2(295,-10));
+            UI.InterfaceSkin.Label(quote,"Child heading",font,"마지막 말",new Vector2(280,36),new Vector2(0,129),20,UI.InterfaceSkin.Secondary);
+            text=UI.InterfaceSkin.Label(quote,"Result",font,"",new Vector2(280,240),new Vector2(0,-18),26);
+            text.resizeTextForBestFit=true;text.resizeTextMinSize=22;text.resizeTextMaxSize=26;
+            totals=UI.InterfaceSkin.Label(root,"Totals",font,"",new Vector2(900,36),new Vector2(0,-215),20,UI.InterfaceSkin.Secondary,TextAnchor.MiddleCenter);
+            Button(root,"회고 갤러리",new Vector2(-220,-273),()=>ShowGallery());
+            Button(root,"다시 시작",new Vector2(220,-273),restart);
+            selectionHint=UI.InterfaceSkin.Label(root,"Selection hint",font,"",new Vector2(900,28),new Vector2(0,-317),17,UI.InterfaceSkin.Secondary,TextAnchor.MiddleCenter);
+            UI.JournalUI.Adapt(root.GetComponent<Canvas>(),new Vector2(1100,780),Vector2.one*.5f,Vector2.zero);
             root.gameObject.SetActive(false);
         }
         public void Show(GameState game,EndingDefinition definition,string childLine)
@@ -59,44 +63,57 @@ namespace FruitFlyParenting.Ending
             totals.text=$"개입 {s.Interventions}회   ·   자율 방문 {s.AutonomousVisits}회"; selectionHint.text=hint;
             for(int i=0;i<3;i++)
             {
+                memoryLabels[i].transform.parent.gameObject.SetActive(i<memories.Length || i==0);
                 memoryLabels[i].text=i<memories.Length ? $"{i+1:00}   {memories[i].label}" : i==0 ? "아직 기록된 경험이 없어요." : "";
                 memoryEffects[i].text=i<memories.Length ? $"스트레스 {memories[i].stress:+0.##;-0.##;0}     반항 {memories[i].rebellion:+0.##;-0.##;0}     신뢰 {memories[i].trust:+0.##;-0.##;0}" : "";
             }
-            root.gameObject.SetActive(true);
+            PlaceAhead(root);root.gameObject.SetActive(true);
         }
         GazeAction Button(Transform parent,string label,Vector2 position,Action action)
         {
-            var image=UI.JournalUI.Panel(parent,label,new Vector2(650,100),position,UI.JournalUI.Sage,22);
-            CorridorUI.Text(image.transform,"Label",font,label,new Vector2(620,90),Vector2.zero,34).color=Color.white;
-            var button=image.gameObject.AddComponent<GazeAction>(); button.Configure(action,image,gazeSeconds); return button;
+            bool again=label=="다시 시작";
+            return UI.InterfaceSkin.Button(parent,label,font,label,again ? "rotate-ccw" : "book-open",
+                new Vector2(330,46),position,action,gazeSeconds,false,!again,23);
         }
+
         public void ShowGallery()
         {
             root.gameObject.SetActive(false);
             if(gallery==null)
             {
-                var canvas=CorridorUI.Canvas("Life Gallery",transform,new Vector3(12,2.1f,12.1f),new Vector2(1500,1100),.002f,100); gallery=canvas.gameObject;
-                CorridorUI.Image(canvas.transform,"Panel",new Vector2(1500,1100),Vector2.zero,UI.JournalUI.Paper);
-                CorridorUI.Text(canvas.transform,"Title",font,"플레이 기록",new Vector2(1380,80),new Vector2(0,450),44);
+                var canvas=CorridorUI.Canvas("Life Gallery",transform,new Vector3(12,2.1f,12.1f),new Vector2(1180,820),.0015f,100); gallery=canvas.gameObject;
+                UI.InterfaceSkin.Panel(canvas.transform,"Panel",new Vector2(1180,820),Vector2.zero);
+
+                UI.InterfaceSkin.Label(canvas.transform,"Title",font,"플레이 기록",new Vector2(1050,70),new Vector2(0,340),34);
+                UI.InterfaceSkin.Label(canvas.transform,"Description",font,"방을 선택해 함께 지나온 경험을 읽어보세요",new Vector2(1050,40),new Vector2(0,271),23,UI.InterfaceSkin.Secondary);
+                UI.InterfaceSkin.Rule(canvas.transform,new Vector2(1050,1),new Vector2(0,230));
                 for(int i=0;i<Rooms.Length;i++)
                 {
-                    int index=i; float x=-550+i%3*275, y=245-i/3*320;
-                    // Six room miniatures share the 24:22 footprint, with a floor, three walls and a central prop.
-                    var miniature=UI.JournalUI.Panel(canvas.transform,"Miniature "+Rooms[i],new Vector2(250,275),new Vector2(x,y),Color.HSVToRGB(i*.12f,.15f,.86f),16);
-                    foreach(float side in new[]{-1f,1f}) CorridorUI.Image(miniature.transform,"Side Wall",new Vector2(10,210),new Vector2(side*110,25),new Color(.75f,.8f,.8f));
-                    CorridorUI.Image(miniature.transform,"Back Wall",new Vector2(225,10),new Vector2(0,125),new Color(.75f,.8f,.8f));
-                    CorridorUI.Image(miniature.transform,"Room Furniture",new Vector2(90,65),Vector2.zero,new Color(.8f,.65f,.45f));
-                    CorridorUI.Text(miniature.transform,"Name",font,Names[i],new Vector2(230,80),new Vector2(0,-85),29);
-                    var gaze=miniature.gameObject.AddComponent<GazeAction>(); gaze.Configure(()=>SelectRoom(index),miniature,gazeSeconds);
+                    int index=i;
+                    var item=UI.InterfaceSkin.Button(canvas.transform,"Miniature "+Rooms[i],font,Names[i],"door-open",new Vector2(340,64),new Vector2(-355,171-i*76),()=>SelectRoom(index),gazeSeconds,false,false,23);
+                    UI.InterfaceSkin.Label(item.transform,"Chapter",font,(i+1).ToString("00"),new Vector2(34,32),new Vector2(143,0),16,UI.InterfaceSkin.Secondary,TextAnchor.MiddleCenter);
                 }
-                UI.JournalUI.Panel(canvas.transform,"Memory paper",new Vector2(530,720),new Vector2(425,20),Color.white,20);
-                gallerySummary=CorridorUI.Text(canvas.transform,"Summary",font,"",new Vector2(470,660),new Vector2(425,20),29);
+                UI.InterfaceSkin.Panel(canvas.transform,"Memory paper",new Vector2(680,456),new Vector2(185,-21),true);
+                gallerySummary=UI.InterfaceSkin.Label(canvas.transform,"Summary",font,"",new Vector2(610,400),new Vector2(185,-21),26);
                 gallerySummary.alignment=TextAnchor.UpperLeft;
-                Button(canvas.transform,"엔딩 카드",new Vector2(-360,-440),()=>{ gallery.SetActive(false); root.gameObject.SetActive(true); });
-                Button(canvas.transform,"다시 시작",new Vector2(360,-440),restart);
-                UI.JournalUI.Adapt(canvas,new Vector2(1500,1100),Vector2.one*.5f,Vector2.zero);
+                gallerySummary.resizeTextForBestFit=true;gallerySummary.resizeTextMinSize=21;gallerySummary.resizeTextMaxSize=26;
+                Button(canvas.transform,"엔딩 카드",new Vector2(-270,-332),()=>{ gallery.SetActive(false); PlaceAhead(root);root.gameObject.SetActive(true); });
+                Button(canvas.transform,"다시 시작",new Vector2(270,-332),restart);
+                UI.JournalUI.Adapt(canvas,new Vector2(1280,920),Vector2.one*.5f,Vector2.zero);
             }
-            gallery.SetActive(true); SelectRoom(4);
+            PlaceAhead(gallery.transform);gallery.SetActive(true); SelectRoom(4);
+        }
+        static void PlaceAhead(Transform panel)
+        {
+            if(Wheelchair.DesktopControls.Current!=null && Wheelchair.DesktopControls.Current.IsDesktopMode)return;
+            var viewer=Camera.main.transform;
+            var forward=Vector3.ProjectOnPlane(viewer.forward,Vector3.up).normalized;
+            if(forward.sqrMagnitude<.01f)forward=Vector3.forward;
+            // Anchor once where the player is looking, including entry through the
+            // west corridor. The result must not remain at a distant fixed seat.
+            panel.position=viewer.position+forward*2.5f;
+            panel.rotation=Quaternion.LookRotation(forward,Vector3.up);
+            panel.localScale=Vector3.one*.0015f;
         }
         public void SelectRoom(int index)
         {

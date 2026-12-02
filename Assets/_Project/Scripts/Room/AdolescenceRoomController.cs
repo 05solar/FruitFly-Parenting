@@ -52,7 +52,7 @@ namespace FruitFlyParenting.Room
         {
             if(HasEntered) return;
             CheckpointPath=CheckpointPath??incoming?.CheckpointPath;
-            Timeline=new RoomTimeline(config); room.GrowthTimeline=Timeline; Narrative=new AdolescenceNarrative(config);
+            Timeline=new RoomTimeline(config, Debugging.RoomTestMode.Enabled); room.GrowthTimeline=Timeline; Narrative=new AdolescenceNarrative(config);
             effects=new ItemEffectApplier(config,GameState.Current,RoomId); saves=new SaveSystem(config);
             room.ConfigureLifeStage(LifeStage.Adolescence); room.RefreshItemSlots(); room.ResetVisits();
             GameState.Current.CurrentRoomId=RoomId; logCursor=GameState.Current.EventLog.Count;
@@ -87,15 +87,15 @@ namespace FruitFlyParenting.Room
             {
                 wasOpen=true; state.CaptureAdolescenceExit(Time.time);
                 state.LogEvent(Time.time,RoomId,"door_open","elapsed="+Timeline.Elapsed);
-                if(exitSequence.Play()) Say("flight_smoke","잠깐 바람 좀 쐬고 올게.");
+                if(!Debugging.RoomTestMode.Enabled && exitSequence.Play()) Say("flight_smoke","잠깐 바람 좀 쐬고 올게.");
                 Save("adolescence_exit_snapshot");
             }
             bool ready=Timeline.DoorOpen && !exitSequence.IsPlaying;
             exitDoor.SetActive(!Timeline.DoorOpen); outgoing.SourceExitOpen=ready;
             contact.ContactsEnabled=!exitSequence.IsPlaying;
-            room.ConfigureExit(ready,Timeline.ExitOnly,room.transform.TransformPoint(new Vector3(23,0,12.1f)),config.roomExitChoiceWeight);
+            room.ConfigureExit(ready && !Debugging.RoomTestMode.Enabled,Timeline.ExitOnly,room.transform.TransformPoint(new Vector3(23,0,12.1f)),config.roomExitChoiceWeight);
             room.RestAttractionBonus=Narrative.InWaitingWindow(Timeline.Elapsed) ? config.adolescenceLateRestAttraction : 0;
-            if(ready && (!exitDirected || (Timeline.ExitOnly && !exitOnlyDirected)))
+            if(!Debugging.RoomTestMode.Enabled && ready && (!exitDirected || (Timeline.ExitOnly && !exitOnlyDirected)))
             {
                 fly.HeadToExit(); exitDirected=true; exitOnlyDirected=Timeline.ExitOnly;
             }

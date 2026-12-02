@@ -22,6 +22,7 @@ namespace FruitFlyParenting.Tests.PlayMode
     {
         Keyboard keys; Mouse mouse; XRController controller;
         DesktopControls desktop; WheelchairLocomotion chair; ComfortController comfort;
+        GameObject openMovementFloor;
         string key;
         InputSettings.BackgroundBehavior previousBackground;
 #if UNITY_EDITOR
@@ -48,6 +49,7 @@ namespace FruitFlyParenting.Tests.PlayMode
         }
         [UnityTearDown] public IEnumerator Cleanup()
         {
+            if(openMovementFloor!=null) Object.Destroy(openMovementFloor);
             if(comfort!=null && comfort.MenuOpen) comfort.SetMenuOpen(false);
             // Stop the real room before disposing the persistent state used by the prologue test.
             if(SceneManager.GetActiveScene().name!="03_RoomShellTest")
@@ -91,17 +93,20 @@ namespace FruitFlyParenting.Tests.PlayMode
             Assert.That(Object.FindAnyObjectByType<WheelchairLocomotion>().enabled,Is.True);
         }
 
-        [UnityTest] public IEnumerator KeyboardMovesTurnsStopsAndRespectsWallsAndPause()
+        [UnityTest] public IEnumerator KeyboardMovesSidewaysWithoutTurningAndRespectsWallsAndPause()
         {
             var start=chair.transform.position;
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.UpArrow)); yield return new WaitForSeconds(1);
-            Assert.That(Vector3.Distance(start,chair.transform.position),Is.GreaterThan(.9f),"Desktop travel should accelerate at four times the VR rate.");
+            Assert.That(Vector3.Distance(start,chair.transform.position),Is.GreaterThan(.9f),"Desktop travel should accelerate to the PC speed.");
+            Assert.That(chair.GetComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement.ContinuousMoveProvider>().moveSpeed,Is.EqualTo(4.8f).Within(.001f));
             InputSystem.QueueStateEvent(keys,new KeyboardState()); yield return null; yield return null;
             start=chair.transform.position; yield return new WaitForSeconds(.2f);
             Assert.That(Vector3.Distance(start,chair.transform.position),Is.LessThan(.001f));
             var rotation=chair.transform.rotation;
+            start=chair.transform.position;
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.RightArrow)); yield return new WaitForSeconds(1);
-            Assert.That(Quaternion.Angle(rotation,chair.transform.rotation),Is.GreaterThan(10));
+            Assert.That(Vector3.Dot(chair.transform.position-start,chair.transform.right),Is.GreaterThan(.9f));
+            Assert.That(Quaternion.Angle(rotation,chair.transform.rotation),Is.LessThan(.01f));
             comfort.SetMenuOpen(true); start=chair.transform.position; rotation=chair.transform.rotation;
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.W,Key.D)); yield return new WaitForSecondsRealtime(.2f);
             Assert.That(chair.transform.position,Is.EqualTo(start)); Assert.That(Quaternion.Angle(rotation,chair.transform.rotation),Is.LessThan(.01f));
@@ -111,6 +116,37 @@ namespace FruitFlyParenting.Tests.PlayMode
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.W)); yield return new WaitForSeconds(1.5f);
             Assert.That(Vector3.Distance(start,chair.transform.position),Is.LessThan(.45f));
             Object.Destroy(wall);
+        }
+        [UnityTest] public IEnumerator KeyboardTravelFollowsViewAndDiagonalSpeedIsCapped()
+        {
+            // Measure free travel away from the furnished collision-test room.
+            openMovementFloor=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            openMovementFloor.transform.position=new Vector3(100,-.1f,100);
+            openMovementFloor.transform.localScale=new Vector3(40,.2f,40);
+            chair.transform.position=new Vector3(100,chair.transform.position.y,100);
+            Physics.SyncTransforms();
+            var heading=chair.transform.rotation;
+            var view=desktop.MovementReference;
+            view.localRotation=Quaternion.Euler(40,90,0);
+            var start=chair.transform.position;
+            InputSystem.QueueStateEvent(keys,new KeyboardState(Key.W)); yield return new WaitForSeconds(1);
+            var forward=Vector3.ProjectOnPlane(view.forward,Vector3.up).normalized;
+            Assert.That(Vector3.Dot(chair.transform.position-start,forward),Is.GreaterThan(.9f));
+            Assert.That(Mathf.Abs(chair.transform.position.y-start.y),Is.LessThan(.01f));
+            Assert.That(Quaternion.Angle(heading,chair.transform.rotation),Is.LessThan(.01f));
+            // Compare steady-state distances over equal simulated durations in open floor.
+            yield return new WaitForSeconds(.6f); // 0.8 m/s at 0.6 m/s^2 takes 1.34 s to reach full speed.
+            start=chair.transform.position; float began=Time.time;
+            yield return new WaitForSeconds(.25f);
+            float straightRate=Vector3.Distance(start,chair.transform.position)/(Time.time-began);
+            InputSystem.QueueStateEvent(keys,new KeyboardState(Key.W,Key.D)); yield return null; yield return null;
+            start=chair.transform.position; began=Time.time;
+            yield return new WaitForSeconds(.25f);
+            float diagonalRate=Vector3.Distance(start,chair.transform.position)/(Time.time-began);
+            Assert.That(diagonalRate,Is.EqualTo(straightRate).Within(straightRate*.1f));
+            InputSystem.QueueStateEvent(keys,new KeyboardState()); yield return null; yield return null;
+            start=chair.transform.position; yield return new WaitForSeconds(.2f);
+            Assert.That(Vector3.Distance(start,chair.transform.position),Is.LessThan(.001f));
         }
         [UnityTest] public IEnumerator EquipmentShowsLeftJoystickAndBatonWithoutChangingPhysics()
         {

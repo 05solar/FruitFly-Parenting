@@ -12,6 +12,7 @@ namespace FruitFlyParenting.Tool
         readonly List<Collider> stale = new List<Collider>();
         void OnTriggerEnter(Collider other)
         {
+            if(Corridor.TransitionView.BlocksGameplayInput)return;
             var target = other.GetComponentInParent<FlyContactReceiver>();
             if (target == null) return;
             var id = target.GetEntityId();

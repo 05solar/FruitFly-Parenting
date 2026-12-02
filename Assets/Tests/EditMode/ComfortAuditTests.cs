@@ -56,6 +56,30 @@ namespace FruitFlyParenting.Tests.EditMode
             StringAssert.Contains("▼", ComfortController.FormatDelta(StatType.Health, -3));
             StringAssert.Contains("-3.0", ComfortController.FormatDelta(StatType.Health, -3));
         }
+        [TestCase(1.2f)]
+        [TestCase(1.75f)]
+        [TestCase(2.4f)]
+        public void TrackingCalibrationRemovesAddedHeightAndPreservesFineAdjustment(float measured)
+        {
+            const float fine = .1f;
+            float offset = ComfortPreferences.TrackingCalibrationOffset(0, measured, fine);
+            Assert.That(measured + offset, Is.EqualTo(1.3f).Within(.0001f));
+            Assert.That(ComfortPreferences.TrackingCalibrationOffset(offset, 1.3f, fine), Is.EqualTo(offset).Within(.0001f));
+        }
+        [Test] public void LegacyPreferencesMigrateToSnapAndResetOldTrackingCompensation()
+        {
+            string key = "comfort-migration-" + Guid.NewGuid();
+            try
+            {
+                PlayerPrefs.SetString(key, "{\"version\":1,\"turnSpeed\":15,\"vignette\":true,\"heightOffset\":-0.35}");
+                var value = ComfortPreferences.Load(key);
+                Assert.That(value.version, Is.EqualTo(2)); Assert.That(value.snapTurn, Is.True);
+                Assert.That(value.heightOffset, Is.Zero); Assert.That(value.turnSpeed, Is.EqualTo(15));
+                value.snapTurn = false; value.Save(key);
+                Assert.That(ComfortPreferences.Load(key).snapTurn, Is.False);
+            }
+            finally { PlayerPrefs.DeleteKey(key); }
+        }
         [Test] public void EveryMainSceneHasSettingsAndFeedbackAndOnlyContinuousProviders()
         {
             var previous = EditorSceneManager.GetSceneManagerSetup();

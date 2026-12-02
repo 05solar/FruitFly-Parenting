@@ -49,7 +49,7 @@ namespace FruitFlyParenting.Room
         {
             previousTimeScale = Time.timeScale;
             Time.timeScale = Mathf.Clamp(config.infantDebugTimeScale, 0.1f, 20f);
-            Timeline = new RoomTimeline(config); room.GrowthTimeline=Timeline;
+            Timeline = new RoomTimeline(config, Debugging.RoomTestMode.Enabled); room.GrowthTimeline=Timeline;
             effects = new ItemEffectApplier(config, GameState.Current, RoomId);
             saves = new SaveSystem(config);
             room.RefreshItemSlots();
@@ -92,8 +92,8 @@ namespace FruitFlyParenting.Room
             exitLight.intensity = Mathf.Lerp(0f, 4f, Timeline.DayProgress);
             sunlight.transform.rotation = Quaternion.Euler(Mathf.Lerp(48f, 18f, Timeline.DayProgress), Mathf.Lerp(-35f, 20f, Timeline.DayProgress), 0);
             sunlight.color = Color.Lerp(new Color(1f, 0.91f, 0.75f), new Color(1f, 0.68f, 0.42f), Timeline.DayProgress);
-            room.ConfigureExit(Timeline.DoorOpen, Timeline.ExitOnly, new Vector3(23f, 0f, 12.1f), config.roomExitChoiceWeight);
-            if ((Timeline.DoorOpen && !wasOpen) || (Timeline.ExitOnly && !wasExitOnly)) fly.HeadToExit();
+            room.ConfigureExit(Timeline.DoorOpen && !Debugging.RoomTestMode.Enabled, Timeline.ExitOnly, new Vector3(23f, 0f, 12.1f), config.roomExitChoiceWeight);
+            if (!Debugging.RoomTestMode.Enabled && ((Timeline.DoorOpen && !wasOpen) || (Timeline.ExitOnly && !wasExitOnly))) fly.HeadToExit();
             if (Timeline.DoorOpen && !wasOpen) GameState.Current.LogEvent(Time.time, RoomId, "door_open", "elapsed=" + Timeline.Elapsed);
             wasOpen = Timeline.DoorOpen; wasExitOnly = Timeline.ExitOnly;
             view.Refresh(Timeline, GameState.Current, room.VisitedItemIds.Count);

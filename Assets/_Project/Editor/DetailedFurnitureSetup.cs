@@ -46,7 +46,7 @@ namespace FruitFlyParenting.Editor
             var importer=(TextureImporter)AssetImporter.GetAtPath(path);
             if(importer==null)throw new InvalidOperationException("Missing PBR texture: "+path);
             importer.textureType=normal ? TextureImporterType.NormalMap:TextureImporterType.Default;
-            importer.sRGBTexture=!linear;importer.maxTextureSize=1024;
+            importer.sRGBTexture=!linear;importer.maxTextureSize=2048;
             importer.mipmapEnabled=true;importer.anisoLevel=4;
             importer.textureCompression=TextureImporterCompression.CompressedHQ;
             importer.alphaSource=TextureImporterAlphaSource.FromInput;importer.alphaIsTransparency=false;
@@ -75,24 +75,34 @@ namespace FruitFlyParenting.Editor
         static bool IsDetailedRoom(Transform parent)
         {
             var name=parent.root.name;
-            return name=="YoungAdult" || name=="MiddleAge" || name.StartsWith("youngadult_") ||
-                name=="adolescence_parents" || name=="adolescence_counsel";
+            return name=="Infant" || name=="Childhood" || name=="Adolescence" || name=="YoungAdult" || name=="MiddleAge" ||
+                name.StartsWith("infant_") || name.StartsWith("childhood_") || name.StartsWith("adolescence_") || name.StartsWith("youngadult_");
         }
 
         static string DetailedModel(string name,Transform parent)
         {
             if(!IsDetailedRoom(parent))return null;
             string id=null;
+            string stage=parent.root.name;
+            bool teen=stage=="Adolescence" || stage.StartsWith("adolescence_");
+            bool adult=stage=="YoungAdult" || stage.StartsWith("youngadult_");
+            bool middle=stage=="MiddleAge";
             switch(name)
             {
-                case "chairCushion":case "chairModernCushion":case "chairRounded":case "loungeChair":
-                case "loungeChairRelax":case "loungeDesignChair":case "chair":case "chairDesk":
-                    id="modern_arm_chair_01";break;
-                case "tableCoffee":case "tableCoffeeGlass":id="modern_coffee_table_01";break;
-                case "table":case "desk":case "deskCorner":id="dining_table";break;
+                case "chairModernCushion":case "chairRounded":case "loungeChair":
+                case "loungeChairRelax":case "loungeDesignChair":
+                    id=middle ? "Rockingchair_01":teen ? "SchoolChair_01":adult ? "mid_century_lounge_chair":"modern_arm_chair_01";break;
+                case "chair":case "chairCushion":case "chairDesk":case "stoolBar":
+                    id=teen ? "SchoolChair_01":adult ? "dining_chair_02":"WoodenChair_01";break;
+                case "tableCoffee":case "tableCoffeeGlass":id=middle ? "CoffeeTable_01":adult ? "modern_coffee_table_02":"modern_coffee_table_01";break;
+                case "table":case "tableCloth":case "desk":case "deskCorner":case "kitchenBar":id=middle ? "CoffeeTable_01":teen ? "metal_office_desk":"dining_table";break;
                 case "cabinetTelevisionDoors":case "bookcaseClosedWide":
-                case "bookcaseOpenLow":id="modern_wooden_cabinet";break;
-                case "loungeSofaLong":case "loungeDesignSofa":id="sofa_02";break;
+                case "bookcaseOpenLow":case "bookcaseOpen":case "cabinetTelevision":case "cabinetBedDrawer":
+                case "kitchenCabinetDrawer":id=middle ? "vintage_cabinet_01":teen ? "drawer_cabinet":"modern_wooden_cabinet";break;
+                case "loungeSofaLong":case "loungeDesignSofa":id=middle ? "Sofa_01":teen ? "vintage_day_bed":adult ? "sofa_03":"sofa_02";break;
+                case "bedSingle":case "bedBunk":if(teen)id="vintage_day_bed";break;
+                case "bench":case "benchCushionLow":id=adult ? "sofa_03":"painted_wooden_bench";break;
+                case "loungeSofaOttoman":id=teen ? "SchoolChair_01":adult ? "mid_century_lounge_chair":"modern_arm_chair_01";break;
             }
             return id==null ? null:DetailedSource+id+"/"+id+".obj";
         }

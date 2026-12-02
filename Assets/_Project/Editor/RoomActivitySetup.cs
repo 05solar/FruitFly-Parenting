@@ -49,12 +49,27 @@ namespace FruitFlyParenting.Editor
             var wrapper=new GameObject(name);wrapper.transform.SetParent(parent,false);
             var source=AssetDatabase.LoadAssetAtPath<GameObject>(ActivitySource+name+".obj");
             if(source==null)throw new InvalidOperationException("Missing activity asset: "+name);
-            var model=Object.Instantiate(source,wrapper.transform,false);model.transform.localRotation=Quaternion.Euler(0,yaw,0);
+            // Arcade's controls face -X in its source; bays use -Z for the aisle.
+            var model=Object.Instantiate(source,wrapper.transform,false);model.transform.localRotation=Quaternion.Euler(0,yaw+(name=="Arcade" ? -90:0),0);
             var bounds=Bounds(wrapper);model.transform.localScale*=width/Mathf.Max(bounds.size.x,bounds.size.z);
             bounds=Bounds(wrapper);model.transform.position-=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z)-wrapper.transform.position;
             wrapper.transform.localPosition=at;return wrapper;
         }
         static float Top(GameObject go)=>Bounds(go).max.y;
+        static GameObject TableSeat(string name,Transform parent,Vector3 at,GameObject table,bool behind=false)
+        {
+            var seat=Model(name,parent,at,.35f);
+            string source=seat.transform.GetChild(0).name;
+            float seatFraction=source.Contains("WoodenChair_01") ? .29f:source.Contains("SchoolChair") ? .51f:source.Contains("mid_century") ? .43f:.46f;
+            float tableHeight=Top(table)-table.transform.position.y;
+            // Seat tops sit at 60% of the table height (45cm under a 75cm table).
+            seat.transform.localScale*=tableHeight*.6f/(Bounds(seat).size.y*seatFraction);
+            seat.transform.localRotation=Quaternion.Euler(0,behind ? 0:180,0);
+            var tb=Bounds(table);var sb=Bounds(seat);
+            var p=seat.transform.position;p.z=behind ? tb.max.z+sb.size.z*.5f-.035f:tb.min.z-sb.size.z*.5f+.035f;
+            seat.transform.position=p;
+            return seat;
+        }
         static void Ground(Transform t,string color,float width=1.4f,float depth=1.2f)
             =>Box(t,"Activity floor",new Vector3(0,.008f,0),new Vector3(width,.016f,depth),color);
         static void Paper(Transform t,Vector3 at,bool letter=false)
@@ -66,8 +81,8 @@ namespace FruitFlyParenting.Editor
         static void Dining(Transform t,bool birthday)
         {
             var table=Model(birthday ? "tableCloth":"table",t,Vector3.zero,.95f);
-            Model("chair",t,new Vector3(-.33f,0,-.38f),.25f);
-            Model("chairCushion",t,new Vector3(.33f,0,-.38f),.25f);
+            TableSeat("chair",t,new Vector3(-.3f,0,-.38f),table);
+            TableSeat("chairCushion",t,new Vector3(.3f,0,-.38f),table);
             float y=Top(table);
             if(birthday)Prop("Cake",t,new Vector3(0,y,0),.32f);
             else
@@ -84,7 +99,7 @@ namespace FruitFlyParenting.Editor
         {
             var desk=Model(key=="studio" ? "deskCorner":"desk",t,new Vector3(0,0,.06f),.9f);
             float y=Top(desk);
-            Model("chairDesk",t,new Vector3(0,0,-.31f),.27f);
+            TableSeat("chairDesk",t,new Vector3(0,0,-.31f),desk);
             bool screen=new[]{"tablet","learning","nightgame","investment","startup","studio"}.Contains(key);
             if(screen)
             {
@@ -103,33 +118,25 @@ namespace FruitFlyParenting.Editor
         }
         static void Outdoors(Transform t,string key)
         {
-            bool night=key=="stars";Ground(t,night ? "Slate":"Grass");
-            Box(t,"Outdoor wallpaper",new Vector3(0,.74f,.57f),new Vector3(1.4f,1.48f,.025f),night ? "Night":"Sky");
+            bool night=key=="stars";Ground(t,"QuietStone");
             if(night)
             {
-                for(int i=0;i<12;i++)Shape(t,"Wallpaper star",PrimitiveType.Sphere,new Vector3(-.6f+(i*7%13)*.1f,.8f+(i*3%7)*.08f,.548f),new Vector3(.022f,.022f,.007f),"Paper");
-                Shape(t,"Moon",PrimitiveType.Sphere,new Vector3(.4f,1.2f,.54f),new Vector3(.17f,.17f,.012f),"Paper");
                 Prop("Telescope",t,new Vector3(-.05f,0,0),.55f,30);
                 Model("bench",t,new Vector3(.38f,0,-.28f),.45f);
             }
             else
             {
-                // Flattened downloaded trees form the mural behind full 3D trees and stones.
-                var mural=Prop("Tree",t,new Vector3(.15f,.2f,.545f),.75f);mural.transform.localScale=new Vector3(1,1,.035f);
-                Shape(t,"Sun",PrimitiveType.Sphere,new Vector3(-.4f,1.18f,.54f),new Vector3(.2f,.2f,.012f),"Ochre");
-                Prop("Tree",t,new Vector3(-.44f,0,.22f),.43f);
-                Prop("Pine",t,new Vector3(.46f,0,.3f),.31f);
-                var path=Prop("Path",t,new Vector3(0,.02f,-.22f),.75f);path.transform.localScale=new Vector3(.55f,.25f,1.2f);
-                Prop("Rock",t,new Vector3(-.37f,.015f,-.35f),.22f);
-                Prop("Rock",t,new Vector3(.35f,.015f,-.1f),.16f,45);
-                if(key=="park")Model("bench",t,new Vector3(.18f,0,.14f),.6f);
+                // Outdoor activities are open planting corners; scenery belongs at the windows.
+                Model("bench",t,new Vector3(0,0,.18f),.9f);
+                QuietPlanter(t,new Vector3(-.62f,0,.26f),.55f);
+                QuietPlanter(t,new Vector3(.62f,0,.26f),.48f);
                 if(key=="quit")Model("cardboardBoxClosed",t,new Vector3(.28f,0,-.34f),.25f);
             }
         }
         static void Sports(Transform t,string key)
         {
             Ground(t,"Pitch",1.35f,1.15f);
-            Prop("Goal",t,new Vector3(0,.02f,.28f),1.05f,180);
+            Prop("Goal",t,new Vector3(0,.02f,.28f),1.05f);
             for(int i=-1;i<=1;i+=2)Box(t,"Sideline",new Vector3(i*.59f,.02f,0),new Vector3(.014f,.008f,1.02f),"Paper");
             Box(t,"Penalty line",new Vector3(0,.02f,-.32f),new Vector3(1.18f,.008f,.014f),"Paper");
             var ball=Shape(t,"Football",PrimitiveType.Sphere,new Vector3(.1f,.12f,-.28f),Vector3.one*.21f,"Paper");
@@ -150,7 +157,7 @@ namespace FruitFlyParenting.Editor
                 Model("cardboardBoxOpen",t,new Vector3(.27f,y,.12f),.22f);Model("books",t,new Vector3(-.3f,y,.13f),.2f);
                 for(int i=0;i<5;i++)Box(t,"Craft piece",new Vector3(-.2f+i*.09f,y+.03f,-.12f),new Vector3(.07f,.05f,.12f),i%2==0 ? "Coral":"Blue");
                 Paper(t,new Vector3(0,y+.015f,.07f));
-                Model("stoolBar",t,new Vector3(0,0,-.35f),.24f);
+                TableSeat("stoolBar",t,new Vector3(0,0,-.35f),table);
             }
         }
         static void BuildActivityItem(string id)
@@ -186,7 +193,7 @@ namespace FruitFlyParenting.Editor
                 case "job": var counter=Model("kitchenBar",t,Vector3.zero,.9f);Model("laptop",t,new Vector3(-.15f,Top(counter),0),.3f);Model("kitchenCoffeeMachine",t,new Vector3(.28f,Top(counter),0),.22f);break;
                 case "theft": Model("bookcaseOpen",t,new Vector3(0,0,.2f),.85f);Model("cardboardBoxOpen",t,new Vector3(.25f,0,-.25f),.32f);Model("radio",t,new Vector3(-.2f,.15f,-.3f),.28f);break;
                 case "independence": Model("bedSingle",t,new Vector3(-.15f,0,0),.85f);Model("cardboardBoxClosed",t,new Vector3(.35f,0,-.25f),.28f);Model("cardboardBoxOpen",t,new Vector3(.35f,.2f,-.25f),.23f);break;
-                case "interview": var table=Model("table",t,Vector3.zero,.85f);Model("chairModernCushion",t,new Vector3(0,0,-.35f),.3f);Paper(t,new Vector3(0,Top(table),0));Model("pottedPlant",t,new Vector3(.4f,0,.3f),.22f);break;
+                case "interview": var table=Model("table",t,Vector3.zero,.85f);TableSeat("chairModernCushion",t,new Vector3(0,0,-.35f),table);Paper(t,new Vector3(0,Top(table),0));Model("pottedPlant",t,new Vector3(.4f,0,.3f),.22f);break;
                 default: Study(t,key);break;
             }
             EnrichActivity(t,key);
@@ -201,37 +208,24 @@ namespace FruitFlyParenting.Editor
         {
             if(new[]{"walk","park","dayoff","quit"}.Contains(key))
             {
-                Model("benchCushionLow",t,new Vector3(.65f,0,-.25f),.55f);
-                Prop("Tree",t,new Vector3(-.65f,0,.35f),.42f);
-                Model("plantSmall3",t,new Vector3(.55f,0,.46f),.25f);
+                // The bench and two planters are the complete composition.
             }
             else if(new[]{"soccer","stadium","training","selection"}.Contains(key))
             {
-                Model("bench",t,new Vector3(-.68f,0,0),.55f).transform.localRotation=Quaternion.Euler(0,90,0);
-                Model("cardboardBoxOpen",t,new Vector3(.66f,0,.25f),.27f);
-                for(int i=0;i<3;i++)Shape(t,"Spare training ball",PrimitiveType.Sphere,new Vector3(.65f,.09f,-.26f+i*.18f),Vector3.one*.16f,"Coral");
+                Model("bench",t,new Vector3(-.68f,0,0),.55f).transform.localRotation=Quaternion.Euler(0,270,0);
             }
             else if(new[]{"bed","hug","independence","parents","counsel"}.Contains(key))
             {
-                var cabinet=Model("cabinetBedDrawer",t,new Vector3(.66f,0,.2f),.36f);
-                Model("lampRoundTable",t,new Vector3(.66f,Top(cabinet),.2f),.2f);
-                Model("rugRounded",t,new Vector3(0,.008f,0),1.7f);
-                Model("pillowLong",t,new Vector3(-.55f,.03f,-.3f),.35f);
+                Model("lampRoundFloor",t,new Vector3(.66f,0,.2f),.22f);
             }
             else if(new[]{"birthday","dinner","family","snack","job"}.Contains(key))
             {
-                var side=Model("kitchenCabinetDrawer",t,new Vector3(.62f,0,.2f),.4f);
-                Model(key=="job" ? "toaster":"kitchenBlender",t,new Vector3(.62f,Top(side),.2f),.18f);
-                Model("plantSmall1",t,new Vector3(-.6f,0,.2f),.28f);
-                if(IsDetailedRoom(t) && key=="dinner")
-                    Model("chairRounded",t,new Vector3(0,0,.46f),.26f).transform.localRotation=Quaternion.Euler(0,180,0);
-                else Model("chairRounded",t,new Vector3(-.62f,0,-.35f),.26f);
+                QuietPlanter(t,new Vector3(-.7f,0,.25f),.48f);
             }
             else if(new[]{"arcade","gambling","nightgame"}.Contains(key))
             {
                 Model("loungeSofaOttoman",t,new Vector3(-.6f,0,-.2f),.45f);
                 Model("speaker",t,new Vector3(.6f,0,.16f),.3f);
-                Model("rugSquare",t,new Vector3(0,.01f,0),1.55f);
                 if(key=="arcade")Prop("Arcade",t,new Vector3(.55f,0,.3f),.45f,10);
             }
             else if(new[]{"blocks","crawl","ball","hideout"}.Contains(key))
@@ -247,11 +241,7 @@ namespace FruitFlyParenting.Editor
             }
             else
             {
-                var shelf=Model(key=="performance" ? "cabinetTelevision":"bookcaseOpenLow",t,new Vector3(.65f,0,.2f),.4f);
-                Model(key=="performance" ? "radio":"books",t,new Vector3(.65f,Top(shelf),.2f),.23f);
-                Model("pottedPlant",t,new Vector3(-.62f,0,.28f),.27f);
-                Model("rugRectangle",t,new Vector3(0,.012f,0),1.65f);
-                if(key=="studio" || key=="workshop")Model("chairDesk",t,new Vector3(-.6f,0,-.35f),.32f);
+                QuietPlanter(t,new Vector3(-.65f,0,.28f),.45f);
             }
         }
     }

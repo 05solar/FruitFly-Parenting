@@ -180,6 +180,10 @@ namespace FruitFlyParenting.Editor
 
         static void BuildCorridorDecor()
         {
+            BuildRefinedCorridorDecor();
+        }
+        static void BuildLegacyCorridorDecor()
+        {
             foreach(var stage in new[]{LifeStage.Childhood,LifeStage.Adolescence,LifeStage.YoungAdult,LifeStage.MiddleAge})
             {
                 var root=new GameObject("CorridorTo"+stage);var t=root.transform;
@@ -234,6 +238,10 @@ namespace FruitFlyParenting.Editor
         }
 
         static void BuildEndingDecor()
+        {
+            BuildDistinctEndingDecor();
+        }
+        static void BuildLegacyEndingDecor()
         {
             var root=new GameObject("MiddleAge");var t=root.transform;
             var rug=Model("rugRounded",t,new Vector3(12,.02f,13),10);

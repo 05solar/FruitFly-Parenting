@@ -208,7 +208,7 @@ namespace FruitFlyParenting.Tests.PlayMode
         }
         void Stick(Vector2 value) => InputSystem.QueueDeltaStateEvent((StickControl)left["thumbstick"],value);
         void Drive(WheelchairLocomotion chair,Vector3 target)
-        { var d=target-chair.transform.position; float turn=Mathf.DeltaAngle(chair.transform.eulerAngles.y,Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg); Stick(new Vector2(Mathf.Clamp(turn/15,-1,1),Mathf.Abs(turn)<30 ? 1 : 0)); }
+        { var d=chair.transform.InverseTransformDirection(target-chair.transform.position); Stick(Vector2.ClampMagnitude(new Vector2(d.x,d.z),1)); }
         static IEnumerator Phase(RoomTransitionController flow,TransitionPhase phase)
         { float deadline=Time.realtimeSinceStartup+8; while(flow.Phase!=phase) { Assert.Less(Time.realtimeSinceStartup,deadline); yield return null; } }
         static IEnumerator Capture(string path,Vector3 at,Vector3 target)

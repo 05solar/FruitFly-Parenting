@@ -37,6 +37,7 @@ namespace FruitFlyParenting.Room
         public bool IsHesitating => dwellTracker != null && dwellTracker.IsHesitating;
         FlyAgent occupant;
         bool insideTrigger, selectedForDwell, entryAllowed;
+        public bool IsBeingUsedBy(FlyAgent fly) => occupant==fly && insideTrigger && selectedForDwell && entryAllowed && HasConfirmedCurrentStay;
 
         // 슬롯 중심에는 가구가 있으므로, 상호작용 반경 안의 바닥 중 도달 가능한 점을 고른다.
         public bool TryGetNavigationPoint(Vector3 from, int agentTypeId, out Vector3 destination)

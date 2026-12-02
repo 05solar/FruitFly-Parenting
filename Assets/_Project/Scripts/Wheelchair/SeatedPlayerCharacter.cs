@@ -69,6 +69,8 @@ namespace FruitFlyParenting.Wheelchair
                     if(device.TryGetFeatureValue(CommonUsages.deviceRotation,out Quaternion rotation))
                         handRotation=origin.CameraFloorOffsetObject.transform.rotation*rotation*leftHandRest;
                 }
+                var apples=GetComponentInParent<Tool.AppleThrower>();
+                if(desktop!=null && desktop.IsDesktopMode && apples!=null && apples.Holding)target=apples.HeldPosition;
                 SolveArm(LeftUpperArm, LeftForearm, LeftWrist, target,
                     transform.TransformPoint(new Vector3(-.48f, .72f, .12f)));
                 LeftWrist.rotation = handRotation;

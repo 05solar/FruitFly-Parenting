@@ -56,6 +56,18 @@ namespace FruitFlyParenting.Fly
         public Vector3 ComplianceDestination { get; private set; }
         public bool UsedComplianceFallback { get; private set; }
         public string CurrentDestinationId => currentDestinationId;
+        public bool RewardCurrentActivityWithApple()
+        {
+            if(GameState.Current==null || room==null || beingPushed || complying || pendingExit || room.ExitOnly ||
+                Comfort.ComfortController.IsPaused || Corridor.TransitionView.BlocksGameplayInput)return false;
+            var slot=room.ItemSlots.FirstOrDefault(s=>s.Definition!=null && s.IsBeingUsedBy(this));
+            if(slot==null || (agent!=null && agent.velocity.sqrMagnitude>.04f))return false;
+            float gain=GameState.Current.Preferences.RewardApple(slot.ItemId);
+            GameState.Current.LogEvent(Time.time,GameState.Current.CurrentRoomId,"apple_reward",slot.ItemId+";gain="+gain.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            InfantRoomView.SpeakFor(this,gain>0 ? "여기서 조금 더 놀고 싶어.":"여기가 마음에 들어.");
+            new SaveSystem(config).SaveCheckpoint(GameState.Current,"apple_reward");
+            return true;
+        }
         float protectActivityUntil;
         public FruitFlyParenting.Corridor.LifeStage Stage=>room.Stage;
         public float GrowthProgress=>room!=null ? room.GrowthProgress : 0;

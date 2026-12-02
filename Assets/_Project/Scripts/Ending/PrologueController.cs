@@ -19,8 +19,7 @@ namespace FruitFlyParenting.Ending
         [SerializeField] Light heartbeat;
         [SerializeField] GameObject hatchling;
         TransitionView view;
-        Canvas startCanvas;
-        UnityEngine.UI.Text startLabel;
+        int page;
         bool loading;
         public float Elapsed { get; private set; }
         public void Configure(GameBalanceConfig balance,Font face,GameObject[] walls,Transform shell,Light light,GameObject child)
@@ -35,37 +34,24 @@ namespace FruitFlyParenting.Ending
             hatchling.SetActive(false);
             GameState.Current.CurrentRoomId="00_Prologue"; GameState.Current.LogEvent(Time.time,"00_Prologue","prologue_start","no_interventions");
             view=gameObject.AddComponent<TransitionView>(); view.Configure(font); view.Initialize(Camera.main);
-            startCanvas=CorridorUI.Canvas("Prologue Start",Camera.main.transform,new Vector3(0,-.15f,1.5f),new Vector2(280,52),.001f,41);
-            var button=UI.JournalUI.Panel(startCanvas.transform,"Start game",new Vector2(280,52),Vector2.zero,Color.black,0);
-            startLabel=UI.JournalUI.Text(button.transform,"Label",font,"게임 시작",new Vector2(260,44),Vector2.zero,24,Color.white,TextAnchor.MiddleCenter);
-            button.gameObject.AddComponent<GazeAction>().Configure(RequestStart,button,2);
-            UI.JournalUI.Adapt(startCanvas,new Vector2(280,52),new Vector2(.5f,0),new Vector2(0,242),false,true);
-            ShowProgress();
+            ShowPage();
             foreach(var wall in outlines) wall.SetActive(false);
+            if(Debugging.RoomTestMode.Enabled) RequestStart();
         }
         void Update()
         {
-            if(loading) return; Elapsed+=Time.deltaTime;
-            bool desktop=DesktopControls.Current!=null && DesktopControls.Current.IsDesktopMode;
-            startLabel.text=desktop ? "게임 시작 · Enter" : "게임 시작";
-            if(desktop && (Application.isFocused || Application.isBatchMode) && Keyboard.current!=null &&
-                (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame))
-            { RequestStart(); if(loading) return; }
-            ShowProgress();
-            heartbeat.intensity=4+3*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Elapsed*5)),3);
-            for(int i=0;i<outlines.Length;i++) outlines[i].SetActive(Elapsed>=config.prologueSeconds*(i+1)/(outlines.Length+2));
-            if(Elapsed>config.prologueSeconds-10)
-            {
-                egg.localScale=Vector3.Lerp(new Vector3(.5f,.7f,.5f),new Vector3(.7f,.35f,.7f),Mathf.Clamp01((Elapsed-config.prologueSeconds+10)/8));
-                hatchling.SetActive(Elapsed>=config.prologueSeconds-6);
-                egg.gameObject.SetActive(Elapsed<config.prologueSeconds-4);
-                view.ShowSubtitle($"아이가 스스로 알을 깨고 나와요.\n영유아 방에 도착하면 {DesktopControls.MovementLabel}로 이동할 수 있어요.");
-            }
-            if(Elapsed>=config.prologueSeconds) StartCoroutine(EnterInfant(false));
+            if(loading || Comfort.ComfortController.IsPaused)return;
+            Elapsed+=Time.deltaTime;
+            heartbeat.intensity=4+Mathf.Sin(Elapsed*2)*.5f;
+            egg.gameObject.SetActive(page==0);hatchling.SetActive(page>0);
+            foreach(var wall in outlines)wall.SetActive(page>0);
         }
-        void ShowProgress()
+        void ShowPage()
         {
-            view.ShowSubtitle($"초파리를 행복하게 만들어주세요.\n자동 시작까지 {Mathf.CeilToInt(Mathf.Max(0,config.prologueSeconds-Elapsed))}초");
+            string[] lines={"작은 알 하나가 놓여 있습니다. 이제 한 아이의 삶을 함께 지켜보려 합니다.",
+                "아이가 스스로 알을 깨고 나옵니다. 어떤 경험을 할지, 곁에서 얼마나 도울지 선택해 주세요.",
+                "아이의 선택과 당신의 개입이 함께 다음 시간을 만듭니다. 첫 번째 방으로 들어가 볼까요?"};
+            view.ShowPage("",lines[page],()=>{if(++page<lines.Length)ShowPage();else RequestStart();},RequestStart);
         }
         public void RequestStart()
         {
@@ -75,7 +61,7 @@ namespace FruitFlyParenting.Ending
         IEnumerator EnterInfant(bool skipped)
         {
             loading=true;
-            if(startCanvas!=null) startCanvas.gameObject.SetActive(false);
+            view.HideSubtitle();
             float duration=Mathf.Max(.5f,config.roomFadeSeconds);
             for(float t=0;t<duration;t+=Comfort.ComfortController.IsPaused ? 0 : Time.unscaledDeltaTime) { view.SetFade(t/duration); yield return null; }
             view.SetFade(1); GameState.Current.LogEvent(Time.time,"00_Prologue","prologue_complete",skipped ? "skipped" : "hatched");
@@ -85,6 +71,6 @@ namespace FruitFlyParenting.Ending
             for(float t=0;t<duration;t+=Comfort.ComfortController.IsPaused ? 0 : Time.unscaledDeltaTime) { arrival.SetFade(1-t/duration); yield return null; }
             Destroy(gameObject);
         }
-        void OnDestroy() { if(startCanvas!=null) Destroy(startCanvas.gameObject); }
+
     }
 }

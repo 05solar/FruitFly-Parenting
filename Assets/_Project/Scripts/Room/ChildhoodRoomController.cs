@@ -48,7 +48,7 @@ namespace FruitFlyParenting.Room
         {
             if (HasEntered) return;
             CheckpointPath = CheckpointPath ?? incoming?.CheckpointPath;
-            Timeline = new RoomTimeline(config); room.GrowthTimeline=Timeline; Airplane = new PaperAirplaneEvent(config);
+            Timeline = new RoomTimeline(config, Debugging.RoomTestMode.Enabled); room.GrowthTimeline=Timeline; Airplane = new PaperAirplaneEvent(config);
             effects = new ItemEffectApplier(config,GameState.Current,RoomId); saves = new SaveSystem(config);
             room.ConfigureLifeStage(LifeStage.Childhood); room.RefreshItemSlots(); room.ResetVisits();
             GameState.Current.CurrentRoomId = RoomId;
@@ -83,8 +83,8 @@ namespace FruitFlyParenting.Room
         {
             contact.ContactsEnabled = true;
             exitDoor.SetActive(!Timeline.DoorOpen); outgoing.SourceExitOpen = Timeline.DoorOpen;
-            room.ConfigureExit(Timeline.DoorOpen,Timeline.ExitOnly,room.transform.TransformPoint(new Vector3(23,0,12.1f)),config.roomExitChoiceWeight);
-            if ((Timeline.DoorOpen && !wasOpen) || (Timeline.ExitOnly && !wasExitOnly)) fly.HeadToExit();
+            room.ConfigureExit(Timeline.DoorOpen && !Debugging.RoomTestMode.Enabled,Timeline.ExitOnly,room.transform.TransformPoint(new Vector3(23,0,12.1f)),config.roomExitChoiceWeight);
+            if (!Debugging.RoomTestMode.Enabled && ((Timeline.DoorOpen && !wasOpen) || (Timeline.ExitOnly && !wasExitOnly))) fly.HeadToExit();
             if (Timeline.DoorOpen && !wasOpen) GameState.Current.LogEvent(Time.time,RoomId,"door_open","elapsed="+Timeline.Elapsed);
             wasOpen = Timeline.DoorOpen; wasExitOnly = Timeline.ExitOnly;
             if (Airplane.TryTrigger(Timeline.Elapsed,room.VisitedItemIds,GameState.Current.Relationship.Trust))

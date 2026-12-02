@@ -75,6 +75,7 @@ namespace FruitFlyParenting.Editor
             PrepareActivityModels();
             PrepareThemeMaterials();
             PrepareDetailedFurniture();
+            PrepareInteriorMaterials();
             foreach (var stage in new[]{LifeStage.Infant, LifeStage.Childhood, LifeStage.Adolescence, LifeStage.YoungAdult})
                 BuildDecor(stage);
             BuildCorridorDecor();
@@ -100,7 +101,7 @@ namespace FruitFlyParenting.Editor
 
         static void BuildItem(string id) => BuildActivityItem(id);
 
-        static void BuildDecor(LifeStage stage) => BuildThemedDecor(stage);
+        static void BuildDecor(LifeStage stage) => BuildPremiumDecor(stage);
 
         static void Window(Transform parent,float x,string accent,LifeStage stage)
         {
@@ -121,17 +122,21 @@ namespace FruitFlyParenting.Editor
         static GameObject Model(string name,Transform parent,Vector3 position,float width)
         {
             var detailed = DetailedModel(name,parent);
+            if(detailed==null && IsDetailedRoom(parent))
+            {
+                var soft=SoftFurniture(name,parent,position,width);
+                if(soft!=null)return soft;
+            }
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(detailed ?? Source+name+".fbx");
             if(source==null) throw new InvalidOperationException("Missing furniture: "+name);
             var wrapper=new GameObject(name); wrapper.transform.SetParent(parent,false);
             var model=Object.Instantiate(source,wrapper.transform,false);
             if(detailed!=null)
             {
-                // Sofa sits north of its coffee table; dining/work chairs face the table to +Z.
-                if(detailed.Contains("sofa_02"))
-                    model.transform.localRotation=Quaternion.Euler(0,180,0);
-                if(detailed.Contains("modern_arm_chair") && (parent.root.name=="adolescence_parents" || parent.root.name=="adolescence_counsel"))
-                    model.transform.localRotation=Quaternion.Euler(0,180,0);
+                // Imported furniture uses +Z for the usable front; authored bays use
+                // -Z toward the aisle and +Z toward the wall. Normalize the mesh here,
+                // then turn desk/dining seats separately toward their own table.
+                model.transform.localRotation=Quaternion.Euler(0,180,0);
                 // Match the seated scale to the 0.9m-wide miniature dining/work surfaces.
                 if(detailed.Contains("modern_arm_chair") && width<.5f)width=Mathf.Max(width,.38f);
                 if(detailed.Contains("modern_coffee_table"))model.transform.localRotation=Quaternion.Euler(0,90,0);
