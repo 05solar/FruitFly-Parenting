@@ -189,3 +189,15 @@ VR 시야 앞 결과 배치·갤러리 회귀 검사 2개도 통과했다(Logs/e
 최종 PC/PCVR 빌드 성공: Logs/build-apple-reward.log. 모든 방 테스트 모드 재실행: Logs/apple-reward-player.log.
 
 PC에서 사과를 드는 위치를 조이스틱 위로 조정한 최종 빌드: Logs/build-apple-final.log (Success), 실행 로그: Logs/apple-final-player.log.
+
+## 2026-12-02 활동별 가구 구성 구분
+
+기존 작업은 a1f6feb로 커밋하고 origin/master에 먼저 업로드했다. 이후 Poly Haven CC0 모델 36개를 추가해 상세 가구 카탈로그가 56개가 됐다. 원본 파일, 출처, 저자, 라이선스와 체크섬은 Assets/_Project/Art/ThirdParty/DetailedFurniture에, 배포용 출처 목록은 Assets/StreamingAssets/Detailed-Furniture-Attribution.txt에 보관한다. 추가 다운로드는 tools/prepare_detailed_furniture.py --roles-only로 재현할 수 있다.
+
+47개 활동의 가구 구성을 각 역할에 맞게 별도로 제작했다. 영유아는 아기 식탁 의자·그림책 진열대·기어가기 아치, 아동은 학교 책상·공예 테이블·도서 선반·텐트, 청소년은 계산대·공구 카트·연습 무대·덤벨 선반·이층 침대, 청년은 연구 장비·작업대·회의 테이블·러닝머신·카드 테이블 등으로 구분한다. 상세 모델과 곡면 모서리의 자체 제작 가구를 함께 사용한다. 식탁의 짝 의자와 책·컵 같은 보조 소품까지 모두 다른 원본으로 만든 것은 아니다.
+
+활동 가구에는 이름만 보고 일반 책상이나 캐비닛으로 바꾸던 공통 대체 규칙을 적용하지 않는다. RoleFurnitureSetup에서 실제 용도에 맞는 모델과 배치를 명시한다. 책장의 원본 정면 축을 보정하고 책을 선반 위에 배치했으며, 식탁 의자는 양옆에서 마주 보도록 놓았다. 의자는 모델별 실제 좌판 높이를 기준으로 식탁 높이의 약 60%에 맞춘다.
+
+검증은 Logs/PremiumInterior/validation.txt에 기록한다. 47개 구성의 메시·배치 조합 중복, 가구의 벽 침범, 활동 지점과 양쪽 출입문까지의 NavMesh 접근, 식탁·좌판 비율을 확인한다. 개별 활동의 렌더링은 Logs/RoleFurniture에 저장한다. 실제 HMD를 착용한 프레임률과 시각적 편안함 검사는 별도로 필요하다.
+
+최종 가구 검증과 빌드는 Logs/build-role-furniture-final.log에서 성공했다. 방 선택과 실제 복도 이동을 확인하는 RoomTestModeTests는 1/1 통과했다(Logs/role-room-tests.xml). 기타의 세워진 방향과 받침대를 마지막으로 보정한 뒤 가구 검증과 빌드를 다시 수행했다. 검토 이미지: docs/images/role-library.png, role-dining.png, role-workshop.png, role-training.png. 모든 방 테스트 모드 실행 로그: Logs/role-furniture-player.log.

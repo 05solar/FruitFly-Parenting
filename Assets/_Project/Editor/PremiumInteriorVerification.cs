@@ -35,6 +35,8 @@ namespace FruitFlyParenting.Editor
             Directory.CreateDirectory("Logs/PremiumInterior");
             var report=new System.Collections.Generic.List<string>();
             var stageModels=new System.Collections.Generic.Dictionary<LifeStage,System.Collections.Generic.HashSet<string>>();
+            var compositions=new System.Collections.Generic.Dictionary<string,string>();
+            Directory.CreateDirectory("Logs/RoleFurniture");
             foreach(string scene in new[]{"01_Infant","03_Childhood","04_Adolescence","05_YoungAdult"})
             {
                 EditorSceneManager.OpenScene("Assets/_Project/Scenes/"+scene+".unity");
@@ -50,7 +52,7 @@ namespace FruitFlyParenting.Editor
                     foreach(Transform seat in table.parent)
                     {
                         if(!new[]{"chair","chairCushion","chairDesk","stoolBar","chairModernCushion"}.Contains(seat.name))continue;
-                        string id=seat.GetChild(0).name;float fraction=id.Contains("WoodenChair_01") ? .29f:id.Contains("SchoolChair") ? .51f:id.Contains("mid_century") ? .43f:.46f;
+                        string id=seat.GetChild(0).name;float fraction=RoomArtSetup.RoleSeatFraction(id);
                         float seatHeight=RenderedBounds(seat).size.y*fraction;
                         if(seatHeight/height<.55f || seatHeight/height>.65f)throw new Exception("Wrong seat/table proportion: "+table.parent.name+" "+seatHeight/height);
                         report.Add(table.parent.name+": table "+height.ToString("F2")+"m / seat "+seatHeight.ToString("F2")+"m");
@@ -68,10 +70,11 @@ namespace FruitFlyParenting.Editor
                     if(model.childCount==0)continue;
                     var mesh=model.GetComponentInChildren<MeshFilter>();
                     if(mesh==null || !AssetDatabase.GetAssetPath(mesh.sharedMesh).Contains("/DetailedFurniture/"))continue;
-                    if(Vector3.Dot(model.GetChild(0).forward,model.TransformDirection(Vector3.back))<.99f)
+                    Vector3 sourceFront=model.GetChild(0).name.Contains("wooden_display_shelves_01") ? Vector3.left:Vector3.forward;
+                    if(Vector3.Dot(model.GetChild(0).TransformDirection(sourceFront),model.TransformDirection(Vector3.back))<.99f)
                         throw new Exception("Furniture usable front faces its wall: "+model.name+" in "+scene);
                 }
-                if(art.GetComponentsInChildren<Renderer>().Count(r=>r.sharedMaterials.Any(m=>m.name.StartsWith("dining_table") || m.name.StartsWith("sofa_") || m.name.StartsWith("modern_") || m.name.StartsWith("SchoolChair") || m.name.StartsWith("metal_office") || m.name.StartsWith("mid_century")))<3)
+                if(modelIds.Count<3)
                     throw new Exception("Detailed furniture missing in "+scene);
                 foreach(var slot in room.ItemSlots)
                 {
@@ -83,6 +86,11 @@ namespace FruitFlyParenting.Editor
                     var max=room.transform.InverseTransformPoint(bounds.max);
                     if(min.x<RoomArt.WestWallX || max.x>RoomArt.EastWallX || min.z<RoomArt.SouthWallZ || max.z>RoomArt.NorthWallZ)
                         throw new Exception("Furniture crosses the narrowed walls: "+slot.ItemId);
+                    string signature=string.Join("|",piece.GetComponentsInChildren<MeshFilter>().Select(f=>
+                        AssetDatabase.GetAssetPath(f.sharedMesh)+":"+f.sharedMesh.name+":"+
+                        (piece.worldToLocalMatrix*f.transform.localToWorldMatrix).ToString("F2")).OrderBy(s=>s));
+                    if(compositions.TryGetValue(signature,out var duplicate))throw new Exception("Duplicate activity composition: "+duplicate+" / "+slot.ItemId);
+                    compositions.Add(signature,slot.ItemId);
                 }
                 // Bake the same physical shapes used at runtime, then check every interaction.
                 foreach(var obstacle in room.GetComponentsInChildren<NavMeshObstacle>())
@@ -137,12 +145,20 @@ namespace FruitFlyParenting.Editor
                     camera.transform.LookAt(RenderedBounds(piece).center);camera.fieldOfView=55;
                     PlayerCharacterSetup.Capture(camera,"Logs/PremiumInterior/furniture-"+detailId+".png",1400,900);
                 }
+                foreach(var slot in room.ItemSlots)
+                {
+                    var piece=art.Find(slot.ItemId+"(Clone)");var bounds=RenderedBounds(piece);
+                    float distance=Mathf.Max(bounds.size.x,bounds.size.z,bounds.size.y)*1.25f;
+                    camera.transform.position=bounds.center+piece.rotation*new Vector3(distance*.45f,distance*.42f,-distance);
+                    camera.transform.LookAt(bounds.center);camera.fieldOfView=50;
+                    PlayerCharacterSetup.Capture(camera,"Logs/RoleFurniture/"+slot.ItemId+".png",900,720);
+                    report.Add(slot.ItemId+": distinct role composition; sources="+string.Join(",",piece.GetComponentsInChildren<MeshFilter>().Select(f=>AssetDatabase.GetAssetPath(f.sharedMesh)).Where(p=>p.Contains("/DetailedFurniture/")).Select(Path.GetFileNameWithoutExtension).Distinct()));
+                }
                 Object.DestroyImmediate(camera.gameObject);
                 report.Add(scene+": "+RoomArt.InteriorWidth+"x"+RoomArt.InteriorDepth+"m; furniture inside walls; "+room.ItemSlots.Count+" reachable items; both entrance recesses and doors reachable.");
             }
-            var repeated=stageModels[LifeStage.Adolescence].Intersect(stageModels[LifeStage.YoungAdult]).ToArray();
-            if(repeated.Length>0)throw new Exception("Teen/adult detailed furniture still shared: "+string.Join(", ",repeated));
-            report.Add("Adolescence / YoungAdult detailed furniture: no shared source model.");
+            if(compositions.Count!=47)throw new Exception("Missing activity furniture profiles: "+compositions.Count);
+            report.Add("47 distinct activity compositions; shared accessories and matching dining seats are allowed.");
             ReviewEnding();
             ReviewCorridor(report);
             File.WriteAllLines("Logs/PremiumInterior/validation.txt",report);

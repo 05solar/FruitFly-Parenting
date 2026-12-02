@@ -82,6 +82,9 @@ namespace FruitFlyParenting.Editor
         static string DetailedModel(string name,Transform parent)
         {
             if(!IsDetailedRoom(parent))return null;
+            // Activity compositions select their actual role-specific sources explicitly.
+            // Never turn a bookshelf into a closed cabinet or a workbench into a dining table.
+            if(parent.root.name.Contains("_"))return null;
             string id=null;
             string stage=parent.root.name;
             bool teen=stage=="Adolescence" || stage.StartsWith("adolescence_");

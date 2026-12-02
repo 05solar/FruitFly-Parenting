@@ -6,6 +6,7 @@ cached and checked against the upstream MD5; provenance includes SHA-256 hashes.
 import hashlib
 import json
 import time
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,6 +24,17 @@ NEW_IDS = ['metal_office_desk', 'SchoolChair_01', 'vintage_day_bed',
            'drawer_cabinet', 'painted_wooden_bench', 'dining_chair_02',
            'WoodenChair_01', 'painted_wooden_cabinet_02']
 IDS += NEW_IDS
+ROLE_IDS = ['SchoolDesk_01', 'wooden_table_02', 'small_wooden_table_01',
+            'round_wooden_table_01', 'round_wooden_table_02', 'painted_wooden_table',
+            'industrial_coffee_table', 'chinese_console_table', 'wooden_picnic_table',
+            'outdoor_table_chair_set_01', 'wooden_display_shelves_01', 'steel_frame_shelves_01',
+            'ArmChair_01', 'GreenChair_01', 'painted_wooden_chair_01', 'painted_wooden_chair_02',
+            'metal_stool_02', 'folding_wooden_stool', 'wooden_stool_01', 'painted_wooden_sofa',
+            'CashRegister_01', 'Camera_01', 'bench_vice_01', 'metal_tool_chest', 'tool_cart',
+            'standing_chalkboard_01', 'industrial_microscope', 'vintage_microscope',
+            'chess_set', 'television_02', 'football', 'book_encyclopedia_set_01',
+            'binder_notebook', 'clipboard', 'desk_lamp_arm_01', 'side_table_01']
+IDS += ROLE_IDS
 
 def get(url, timeout=60):
     for attempt in range(4):
@@ -176,10 +188,12 @@ def surface(asset):
 
 if __name__ == '__main__':
     ROOT.mkdir(parents=True, exist_ok=True)
+    existing = json.loads((ROOT / 'catalog.json').read_text()) if '--roles-only' in sys.argv else None
     with ThreadPoolExecutor(max_workers=3) as pool:
-        models = list(pool.map(prepare, IDS))
-    textile = fabric()
-    surfaces = [surface(s) for s in ['plastered_wall_02', 'concrete_floor_02', 'wood_floor_deck', 'herringbone_parquet', 'laminate_floor_02', 'marble_01', 'marble_tiles', 'quatrefoil_jacquard_fabric']]
+        downloaded = list(pool.map(prepare, ROLE_IDS if existing else IDS))
+    models = ([m for m in existing['models'] if m['id'] not in ROLE_IDS] + downloaded) if existing else downloaded
+    textile = existing['textile'] if existing else fabric()
+    surfaces = existing['surfaces'] if existing else [surface(s) for s in ['plastered_wall_02', 'concrete_floor_02', 'wood_floor_deck', 'herringbone_parquet', 'laminate_floor_02', 'marble_01', 'marble_tiles', 'quatrefoil_jacquard_fabric']]
     (ROOT / 'catalog.json').write_text(json.dumps({'models': models, 'textile': textile, 'surfaces': surfaces}, indent=2) + '\n')
     attribution = 'Detailed furniture and textile: Poly Haven, CC0 1.0.\nhttps://polyhaven.com/license\nhttps://creativecommons.org/publicdomain/zero/1.0/\n\n'
     attribution += '\n'.join(f"{m['name']} by {m['author']} — {m['source']}" for m in models)

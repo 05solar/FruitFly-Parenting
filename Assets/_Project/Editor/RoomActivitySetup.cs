@@ -60,7 +60,7 @@ namespace FruitFlyParenting.Editor
         {
             var seat=Model(name,parent,at,.35f);
             string source=seat.transform.GetChild(0).name;
-            float seatFraction=source.Contains("WoodenChair_01") ? .29f:source.Contains("SchoolChair") ? .51f:source.Contains("mid_century") ? .43f:.46f;
+            float seatFraction=RoleSeatFraction(source);
             float tableHeight=Top(table)-table.transform.position.y;
             // Seat tops sit at 60% of the table height (45cm under a 75cm table).
             seat.transform.localScale*=tableHeight*.6f/(Bounds(seat).size.y*seatFraction);
@@ -163,40 +163,7 @@ namespace FruitFlyParenting.Editor
         static void BuildActivityItem(string id)
         {
             var root=new GameObject(id);var t=root.transform;var key=id.Substring(id.IndexOf('_')+1);
-            switch(key)
-            {
-                case "walk": case "park": case "stars": case "dayoff": case "quit": Outdoors(t,key);break;
-                case "soccer": case "stadium": case "training": case "selection": Sports(t,key);break;
-                case "birthday": case "dinner": case "family": Dining(t,key=="birthday");break;
-                case "arcade": Prop("Arcade",t,Vector3.zero,.75f);break;
-                case "gambling":
-                    Prop("Arcade",t,new Vector3(-.24f,0,0),.48f);Prop("Arcade",t,new Vector3(.24f,0,0),.48f);
-                    for(int i=0;i<5;i++)Shape(t,"Gaming chip",PrimitiveType.Cylinder,new Vector3(.08f+i*.075f,.018f,-.42f),new Vector3(.06f,.008f,.06f),i%2==0 ? "Coral":"Ochre");break;
-                case "bed": Model("bedSingle",t,Vector3.zero,.96f);Model("bear",t,new Vector3(.18f,.18f,.18f),.22f);break;
-                case "hug": Model("loungeChairRelax",t,Vector3.zero,.85f);Model("pillowBlue",t,new Vector3(0,.38f,0),.28f);break;
-                case "parents": case "counsel":
-                    Model("loungeChair",t,new Vector3(-.3f,0,0),.42f);Model("chairModernCushion",t,new Vector3(.3f,0,0),.42f);
-                    Model("tableCoffee",t,new Vector3(0,0,-.25f),.3f);break;
-                case "book": case "library":
-                    Model("bookcaseOpenLow",t,new Vector3(0,0,.2f),.9f);Model("pillow",t,new Vector3(-.24f,0,-.25f),.32f);Model("books",t,new Vector3(.15f,.04f,-.22f),.26f);break;
-                case "blocks": Ground(t,"Sage",1,1);for(int i=0;i<6;i++)Box(t,"Sensory block",new Vector3((i%3-1)*.23f,.1f+(i/3)*.15f,i/3*.2f-.1f),Vector3.one*.18f,i%3==0 ? "Coral":i%3==1 ? "Blue":"Ochre");Model("bear",t,new Vector3(.28f,0,.3f),.27f);break;
-                case "crawl":
-                    Ground(t,"Blue",1.25f,.95f);for(int i=0;i<3;i++){Model("pillow",t,new Vector3(0,0,-.3f+i*.3f),.35f);Box(t,"Crawl arch left",new Vector3(-.4f,.25f,-.3f+i*.3f),new Vector3(.1f,.5f,.1f),"Ochre");Box(t,"Crawl arch right",new Vector3(.4f,.25f,-.3f+i*.3f),new Vector3(.1f,.5f,.1f),"Ochre");Box(t,"Crawl arch top",new Vector3(0,.5f,-.3f+i*.3f),new Vector3(.9f,.1f,.1f),"Coral");}break;
-                case "ball": Ground(t,"Sage",1,1);Model("bear",t,new Vector3(-.25f,0,.14f),.35f);Shape(t,"Play ball",PrimitiveType.Sphere,new Vector3(.2f,.18f,-.1f),Vector3.one*.36f,"Coral");break;
-                case "snack": Model("cardboardBoxOpen",t,Vector3.zero,.75f);Prop("Cake",t,new Vector3(0,.18f,0),.35f);break;
-                case "craft": case "club": case "workshop": Workshop(t,false);break;
-                case "performance": Workshop(t,true);break;
-                case "star":
-                    Ground(t,"Coral");Model("loungeChair",t,Vector3.zero,.5f);Model("lampRoundFloor",t,new Vector3(-.45f,0,.2f),.24f);Model("lampSquareFloor",t,new Vector3(.45f,0,.2f),.24f);Box(t,"Studio backdrop",new Vector3(0,.75f,.45f),new Vector3(1.2f,1.5f,.025f),"Sky");break;
-                case "hideout": Model("cardboardBoxOpen",t,Vector3.zero,.85f);Model("pillowBlue",t,new Vector3(.15f,0,-.3f),.32f);Paper(t,new Vector3(-.25f,.02f,-.32f));break;
-                case "camp": Model("bedBunk",t,new Vector3(-.28f,0,.1f),.52f);var desk=Model("desk",t,new Vector3(.28f,0,-.05f),.5f);Model("books",t,new Vector3(.28f,Top(desk),0),.2f);break;
-                case "job": var counter=Model("kitchenBar",t,Vector3.zero,.9f);Model("laptop",t,new Vector3(-.15f,Top(counter),0),.3f);Model("kitchenCoffeeMachine",t,new Vector3(.28f,Top(counter),0),.22f);break;
-                case "theft": Model("bookcaseOpen",t,new Vector3(0,0,.2f),.85f);Model("cardboardBoxOpen",t,new Vector3(.25f,0,-.25f),.32f);Model("radio",t,new Vector3(-.2f,.15f,-.3f),.28f);break;
-                case "independence": Model("bedSingle",t,new Vector3(-.15f,0,0),.85f);Model("cardboardBoxClosed",t,new Vector3(.35f,0,-.25f),.28f);Model("cardboardBoxOpen",t,new Vector3(.35f,.2f,-.25f),.23f);break;
-                case "interview": var table=Model("table",t,Vector3.zero,.85f);TableSeat("chairModernCushion",t,new Vector3(0,0,-.35f),table);Paper(t,new Vector3(0,Top(table),0));Model("pottedPlant",t,new Vector3(.4f,0,.3f),.22f);break;
-                default: Study(t,key);break;
-            }
-            EnrichActivity(t,key);
+            RoleActivity(t,id);
             // Each bay contains related furniture and small props, fitted to the room at runtime.
             var bounds=Bounds(root);float scale=Mathf.Min(1f,1.9f/Mathf.Max(bounds.size.x,bounds.size.z),1.8f/bounds.size.y);
             root.transform.localScale=Vector3.one*scale;

@@ -54,6 +54,22 @@ namespace FruitFlyParenting.Editor
             AssetDatabase.SaveAssets();
             PremiumInteriorVerification.Review();
         }
+        public static void RefreshRoleFurnitureAndReview()
+        {
+            Materials.Clear();
+            foreach(string path in System.IO.Directory.GetFiles(Root+"Materials","*.mat"))
+            {
+                var material=AssetDatabase.LoadAssetAtPath<Material>(path.Replace('\\','/'));
+                Materials[material.name]=material;
+            }
+            PrepareDetailedFurniture();
+            foreach(var guid in AssetDatabase.FindAssets("t:ItemDefinition",new[]{"Assets/_Project/ScriptableObjects/Items"}))
+            {
+                var item=AssetDatabase.LoadAssetAtPath<FruitFlyParenting.Data.ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                if(item!=null && !string.IsNullOrEmpty(item.itemId))BuildItem(item.itemId);
+            }
+            AssetDatabase.SaveAssets();PremiumInteriorVerification.Review();
+        }
         static void PrepareInteriorMaterials()
         {
             var plaster=InteriorTexture("Plaster",false);
