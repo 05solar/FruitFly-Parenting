@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.IO;
 using FruitFlyParenting.Comfort;
 using FruitFlyParenting.Core;
 using FruitFlyParenting.Data;
@@ -79,19 +80,95 @@ namespace FruitFlyParenting.Tests.PlayMode
             var away=Apple(fly.transform.position);away.Release(Vector3.forward*4);Assert.That(away.TryHit(fly),Is.False);
             Assert.That(GameState.Current.Preferences.GetItemAffinity(slot.ItemId),Is.Zero);
         }
-        [UnityTest] public IEnumerator LeftGripMustBeNearAppleAndReleaseUsesHandMotion()
+        [UnityTest] public IEnumerator RightHandSelectionHoldsUntilGripRelease_AndUsesHandMotion()
         {
-            var apple=thrower.AvailableApple;var at=apple.transform.position;
-            thrower.SampleTrackedHand(at+Vector3.right,Quaternion.identity,true,true,.02f);
-            Assert.That(thrower.Holding,Is.False);
-            thrower.SampleTrackedHand(at,Quaternion.identity,true,false,.02f);
-            thrower.SampleTrackedHand(at,Quaternion.identity,true,true,.02f);
+            var apple=thrower.AvailableApple;var at=thrower.RightHand.position;
+            Assert.That(thrower.SetAppleEquipped(true),Is.True);
             Assert.That(thrower.Holding,Is.True);
+            thrower.SampleTrackedHand(at,Quaternion.identity,true,false,.02f);
+            Assert.That(thrower.Holding,Is.True,"Selecting the apple should not immediately drop it.");
+            thrower.SampleTrackedHand(at,Quaternion.identity,true,true,.02f);
             thrower.SampleTrackedHand(at+Vector3.forward*.3f,Quaternion.identity,true,true,.1f);
             thrower.SampleTrackedHand(at+Vector3.forward*.6f,Quaternion.identity,true,false,.1f);
             Assert.That(apple.IsReleased,Is.True);Assert.That(thrower.Holding,Is.False);
             Assert.That(apple.GetComponent<Rigidbody>().linearVelocity.z,Is.GreaterThan(1));
             yield return new WaitForSeconds(1.1f);Assert.That(thrower.AvailableApple,Is.Not.Null);
+        }
+        [UnityTest] public IEnumerator PauseAndTrackingLossNeverThrow_AndSwitchingBackRestoresBaton()
+        {
+            thrower.SetAppleEquipped(true);var apple=thrower.AvailableApple;var at=thrower.RightHand.position;
+            thrower.SampleTrackedHand(at,Quaternion.identity,true,true,.02f);
+            ComfortController.Current.SetMenuOpen(true);
+            thrower.SampleTrackedHand(at+Vector3.forward,Quaternion.identity,true,false,.02f);
+            Assert.IsTrue(thrower.Holding);Assert.IsFalse(apple.IsReleased);Assert.IsFalse(thrower.SetAppleEquipped(false));
+            ComfortController.Current.SetMenuOpen(false);
+            thrower.SampleTrackedHand(at,Quaternion.identity,true,false,.02f);Assert.IsFalse(apple.IsReleased);
+            thrower.SampleTrackedHand(at,Quaternion.identity,false,false,.02f);Assert.IsFalse(apple.gameObject.activeSelf);
+            thrower.SampleTrackedHand(at,Quaternion.identity,true,false,.02f);Assert.IsTrue(apple.gameObject.activeSelf);Assert.IsFalse(apple.IsReleased);
+            yield return null;Assert.IsTrue(thrower.SetAppleEquipped(false));Assert.IsFalse(thrower.Holding);Assert.IsFalse(apple.gameObject.activeSelf);
+            Assert.IsTrue(thrower.GetComponentInChildren<LoveStickTool>(true).gameObject.activeInHierarchy);
+        }
+        [UnityTest] public IEnumerator AppleFollowsRightPalm_LeftHandStaysOnConsole_AndPoseIsRendered()
+        {
+            var seated=Object.FindAnyObjectByType<SeatedPlayerCharacter>();
+            var left=seated.LeftWrist.position;var bone=seated.RightWrist.GetComponentsInChildren<Transform>().Single(t=>t.name=="Middle3.R");var rest=bone.localRotation;
+            InputSystem.QueueStateEvent(keys,new KeyboardState(Key.E));yield return null;
+            InputSystem.QueueStateEvent(keys,new KeyboardState());yield return new WaitForSeconds(.35f);
+            Assert.IsTrue(thrower.Holding);Assert.AreSame(thrower.RightHand,thrower.AvailableApple.transform.parent);
+            Assert.Less(Vector3.Distance(thrower.AvailableApple.transform.localPosition,AppleThrower.PalmOffset),.0001f);
+            Assert.Less(Vector3.Distance(left,seated.LeftWrist.position),.003f);
+            Assert.Less(Vector3.Distance(seated.RightWrist.position,thrower.RightHand.TransformPoint(AppleThrower.WristOffset)),.003f,"Palm must not separate from the held apple when arm IK reaches its limit.");
+            var viewport=Camera.main.WorldToViewportPoint(thrower.HeldPosition);
+            Assert.That(viewport.x,Is.InRange(.1f,.9f));Assert.That(viewport.y,Is.InRange(.1f,.9f));
+            Assert.Greater(Quaternion.Angle(rest,bone.localRotation),10);
+            float previousHeight=float.PositiveInfinity;
+            foreach(var digit in new[]{"Index","Middle","Ring","Pinky"})
+            {
+                var tip=seated.RightWrist.GetComponentsInChildren<Transform>().Single(t=>t.name==digit+"4.R");
+                var surface=thrower.RightHand.InverseTransformVector(tip.position-thrower.HeldPosition);
+                Assert.That(surface.magnitude,Is.InRange(AppleProjectile.Radius,AppleProjectile.Radius+.014f),digit+" fingertip pad must meet the apple surface.");
+                Assert.Less(surface.y,previousHeight-.01f,"Fingers must stay ordered rather than crossing each other.");previousHeight=surface.y;
+            }
+            Assert.IsFalse(thrower.GetComponentInChildren<LoveStickTool>(true).gameObject.activeInHierarchy);
+            var camera=new GameObject("Apple grip review").AddComponent<Camera>();camera.fieldOfView=40;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.14f,.16f,.18f);
+            var center=thrower.HeldPosition;
+            camera.transform.position=center+thrower.transform.TransformDirection(new Vector3(.38f,.24f,.43f));camera.transform.LookAt(center-Vector3.up*.025f);
+            var target=new RenderTexture(1000,800,24);camera.targetTexture=target;camera.aspect=1.25f;camera.Render();
+            var old=RenderTexture.active;RenderTexture.active=target;var image=new Texture2D(1000,800,TextureFormat.RGB24,false);
+            image.ReadPixels(new Rect(0,0,1000,800),0,0);image.Apply();Directory.CreateDirectory("Logs");File.WriteAllBytes("Logs/right-apple-grip.png",image.EncodeToPNG());
+            RenderTexture.active=old;camera.targetTexture=null;
+            var owner=Camera.main;var oldAspect=owner.aspect;owner.targetTexture=target;owner.aspect=1.25f;owner.Render();
+            RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1000,800),0,0);image.Apply();File.WriteAllBytes("Logs/right-apple-owner.png",image.EncodeToPNG());
+            owner.targetTexture=null;owner.aspect=oldAspect;RenderTexture.active=old;
+            var points=seated.RightWrist.GetComponentsInChildren<Transform>().Where(t=>new[]{"Index4.R","Middle4.R","Ring4.R","Pinky4.R","Thumb3.R"}.Contains(t.name));
+            File.WriteAllLines("Logs/right-apple-fingers.txt",points.Select(t=>t.name+" "+thrower.RightHand.InverseTransformVector(t.position-thrower.HeldPosition).ToString("F4")));
+            Object.Destroy(image);Object.Destroy(target);Object.Destroy(camera.gameObject);
+        }
+        [UnityTest] public IEnumerator OnlyRightBChangesEquipment_AndMenusBlockSwitching()
+        {
+            InputSystem.RegisterLayout(@"{""name"":""EquipmentController"",""extend"":""XRController"",""controls"":[{""name"":""secondaryButton"",""layout"":""Button"",""format"":""FLT""}]}");
+            var left=InputSystem.AddDevice("EquipmentController");var right=InputSystem.AddDevice("EquipmentController");
+            InputSystem.SetDeviceUsage(left,UnityEngine.InputSystem.CommonUsages.LeftHand);InputSystem.SetDeviceUsage(right,UnityEngine.InputSystem.CommonUsages.RightHand);
+            try
+            {
+                yield return null;yield return null;
+                // Left Y belongs to settings and must never select the apple.
+                InputSystem.QueueDeltaStateEvent((UnityEngine.InputSystem.Controls.ButtonControl)left["secondaryButton"],1f);yield return null;yield return null;
+                Assert.IsFalse(thrower.AppleEquipped);
+                InputSystem.QueueDeltaStateEvent((UnityEngine.InputSystem.Controls.ButtonControl)left["secondaryButton"],0f);yield return null;
+                ComfortController.Current.SetMenuOpen(false);
+                InputSystem.QueueDeltaStateEvent((UnityEngine.InputSystem.Controls.ButtonControl)right["secondaryButton"],1f);yield return null;yield return null;
+                Assert.IsTrue(thrower.AppleEquipped);
+                InputSystem.QueueDeltaStateEvent((UnityEngine.InputSystem.Controls.ButtonControl)right["secondaryButton"],0f);yield return null;
+                ComfortController.Current.SetMenuOpen(true);
+                InputSystem.QueueDeltaStateEvent((UnityEngine.InputSystem.Controls.ButtonControl)right["secondaryButton"],1f);yield return null;yield return null;
+                Assert.IsTrue(thrower.AppleEquipped);
+                InputSystem.QueueDeltaStateEvent((UnityEngine.InputSystem.Controls.ButtonControl)right["secondaryButton"],0f);yield return null;
+                ComfortController.Current.SetMenuOpen(false);
+                InputSystem.QueueDeltaStateEvent((UnityEngine.InputSystem.Controls.ButtonControl)right["secondaryButton"],1f);yield return null;yield return null;
+                Assert.IsFalse(thrower.AppleEquipped);
+            }
+            finally { InputSystem.RemoveDevice(left);InputSystem.RemoveDevice(right); }
         }
         [UnityTest] public IEnumerator DesktopPickupThrowDoesNotAlsoActivateBaton()
         {

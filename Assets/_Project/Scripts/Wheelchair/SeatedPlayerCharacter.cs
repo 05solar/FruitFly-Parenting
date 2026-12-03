@@ -15,8 +15,11 @@ namespace FruitFlyParenting.Wheelchair
         public static readonly Vector3 ConsoleWristOffset = new Vector3(-.035f, .082f, -.115f);
         public Camera OwnerCamera { get; private set; }
         Transform joystick, rightGrip;
-        Quaternion leftHandRest, rightHandRest;
+        Quaternion leftHandRest, rightHandRest, appleHandRest;
         bool initialized;
+        RightHandApplePose applePose;
+        float appleBlend;
+        Vector3 rightWristLocal;
 
         public void Configure(Camera viewer, Transform control, Transform toolGrip)
         {
@@ -26,6 +29,9 @@ namespace FruitFlyParenting.Wheelchair
                 leftHandRest = Quaternion.Inverse(control != null ? control.rotation : transform.rotation) * LeftWrist.rotation;
                 rightHandRest = Quaternion.Inverse(transform.rotation) * RightWrist.rotation;
                 initialized = true;
+                applePose=new RightHandApplePose(RightWrist);
+                appleHandRest=applePose.GripRotation(RightWrist,transform);
+                rightWristLocal=RightWrist.localPosition;
             }
         }
 
@@ -69,18 +75,25 @@ namespace FruitFlyParenting.Wheelchair
                     if(device.TryGetFeatureValue(CommonUsages.deviceRotation,out Quaternion rotation))
                         handRotation=origin.CameraFloorOffsetObject.transform.rotation*rotation*leftHandRest;
                 }
-                var apples=GetComponentInParent<Tool.AppleThrower>();
-                if(desktop!=null && desktop.IsDesktopMode && apples!=null && apples.Holding)target=apples.HeldPosition;
                 SolveArm(LeftUpperArm, LeftForearm, LeftWrist, target,
                     transform.TransformPoint(new Vector3(-.48f, .72f, .12f)));
                 LeftWrist.rotation = handRotation;
             }
             if (rightGrip != null)
             {
+                var apples=GetComponentInParent<Tool.AppleThrower>();
+                appleBlend=Mathf.MoveTowards(appleBlend,apples!=null && apples.AppleEquipped ? 1:0,Time.unscaledDeltaTime*6);
+                var offset=Vector3.Lerp(new Vector3(.055f,.015f,.045f),Tool.AppleThrower.WristOffset,Mathf.SmoothStep(0,1,appleBlend));
+                RightWrist.localPosition=rightWristLocal;
+                var wristTarget=rightGrip.TransformPoint(offset);
                 SolveArm(RightUpperArm, RightForearm, RightWrist,
-                    rightGrip.TransformPoint(new Vector3(.055f, .015f, .045f)),
+                    wristTarget,
                     transform.TransformPoint(new Vector3(.45f, .73f, .1f)));
-                RightWrist.rotation = rightGrip.rotation * rightHandRest;
+                // The stylized avatar has shorter arms than the player. Keep the palm on the
+                // tracked fruit with visual forearm reach; never move the controller or camera.
+                RightWrist.position=Vector3.Lerp(RightWrist.position,wristTarget,appleBlend);
+                RightWrist.rotation = rightGrip.rotation * Quaternion.Slerp(rightHandRest,appleHandRest,appleBlend);
+                applePose?.Apply(rightGrip,apples!=null && apples.Holding,appleBlend);
             }
         }
 

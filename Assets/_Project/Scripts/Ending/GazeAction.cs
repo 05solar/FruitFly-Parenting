@@ -38,6 +38,7 @@ namespace FruitFlyParenting.Ending
         }
         public void SetNavigationFocus(bool value) => navigationFocus=value;
         public void SetSelected(bool value) => selected=value;
+        public void SetSurfaceColor(Color value) { normalColor=value;if(background!=null)background.color=value; }
         public void SetInteractable(bool value) { interactable=value; if(!value){elapsed=0;navigationFocus=false;} }
         public void Press() { if(pressedFrame==Time.frameCount)return; fired=false; Activate(); }
         void OnEnable() { if(!active.Contains(this)) active.Add(this); elapsed=0; fired=false; armedAt=Time.unscaledTime+.12f; }

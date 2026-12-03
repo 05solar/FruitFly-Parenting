@@ -66,7 +66,7 @@ namespace FruitFlyParenting.Tests.PlayMode
             Time.timeScale=.75f;comfort.OpenCollection();yield return null;
             Assert.IsTrue(comfort.CollectionOpen);Assert.AreEqual(0,Time.timeScale);Assert.IsTrue(comfort.MenuOpen);
             Assert.IsFalse(comfort.SettingsPanel.GetComponentsInChildren<GazeAction>(true).Any(b=>b.Interactable));
-            view.AdvanceDialogue();Assert.AreEqual(0,advanced);Assert.AreEqual("미발견",comfort.Collection.DetailTitle);Assert.IsNull(comfort.Collection.Preview.OutfitId);
+            view.AdvanceDialogue();Assert.AreEqual(0,advanced);Assert.AreEqual("???",comfort.Collection.DetailBody);Assert.IsNull(comfort.Collection.Preview.OutfitId);
             comfort.CloseCollection();Assert.IsFalse(comfort.MenuOpen);Assert.AreEqual(.75f,Time.timeScale);
             comfort.SetMenuOpen(true);comfort.OpenCollection();yield return null;comfort.CloseCollection();
             Assert.IsTrue(comfort.MenuOpen);Assert.IsTrue(comfort.SettingsPanel.gameObject.activeInHierarchy);Assert.AreEqual(0,Time.timeScale);
@@ -80,7 +80,27 @@ namespace FruitFlyParenting.Tests.PlayMode
             Assert.AreEqual(EndingCatalog.Titles[5],panel.DetailTitle);panel.ReadStory(1);panel.ReadStory(1);
             Assert.AreEqual("내가 선택한 답을 기억해요.",panel.DetailBody);
             panel.ReadStory(99);Assert.AreEqual(3,panel.StoryPage);Assert.AreEqual(1,CollectionProgress.Current.EndingCount);
-            panel.SelectEntry(1);Assert.AreEqual("미발견",panel.DetailTitle);StringAssert.DoesNotContain(EndingCatalog.Titles[1],panel.DetailBody);
+            panel.SelectEntry(1);Assert.AreEqual("???",panel.DetailBody);StringAssert.DoesNotContain(EndingCatalog.Titles[1],panel.DetailBody);
+        }
+        [UnityTest] public IEnumerator AllFourteenEndingNumbersAreVisible_AndUnknownCardsContainOnlyQuestionMarks()
+        {
+            CollectionProgress.Current.UnlockEnding("ending_14","수집한 대사");
+            comfort.OpenCollection();yield return null;var panel=comfort.Collection;panel.SelectTab(true);
+            Assert.AreEqual(14,panel.VisibleEntryCount);
+            var cards=panel.GetComponentsInChildren<GazeAction>().Where(b=>b.name.StartsWith("Collection entry ")).ToArray();
+            Assert.AreEqual(14,cards.Length);
+            for(int i=0;i<14;i++)
+            {
+                var card=cards.Single(b=>b.name=="Collection entry "+i);
+                Assert.AreEqual((i+1).ToString("00"),card.transform.Find("Number").GetComponent<Text>().text);
+                Assert.AreEqual(i==13 ? EndingCatalog.Titles[13]:"???",card.GetComponentInChildren<Text>().text);
+                if(i<13)Assert.IsFalse(card.transform.Find("Acquired").gameObject.activeSelf);
+            }
+            Assert.AreNotEqual(cards[0].GetComponent<Image>().color,cards[13].GetComponent<Image>().color);
+            panel.SelectEntry(0);Assert.AreEqual("???",panel.DetailBody);Assert.IsEmpty(panel.DetailTitle);
+            Assert.IsEmpty(panel.transform.GetComponentsInChildren<Text>().Single(t=>t.name=="Entry status").text);
+            Assert.IsEmpty(panel.transform.GetComponentsInChildren<Text>().Single(t=>t.name=="Entry description").text);
+            panel.SelectTab(false);panel.SelectEntry(3);Assert.AreEqual("???",panel.DetailBody);Assert.IsNull(panel.Preview.OutfitId);
         }
         [UnityTest] public IEnumerator EveryCollectedOutfitUsesRealModel_AndPreviewNeverUnlocksOthers()
         {

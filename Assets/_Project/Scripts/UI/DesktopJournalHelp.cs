@@ -24,7 +24,7 @@ namespace FruitFlyParenting.UI
             JournalUI.Panel(root,"Help background",new Vector2(510,374),Vector2.zero,Color.black,0);
             JournalUI.Text(root,"Title",font,"조작법",new Vector2(454,40),new Vector2(0,141),28,Color.white);
             string[] keys={"방향키 / WASD","마우스 오른쪽 드래그","마우스 왼쪽 버튼","E","Esc","우측 상단 설정"};
-            string[] actions={"화면 기준 상하좌우 이동","시점 회전","사과를 들면 던지기 · 도구 사용","사과 집기 / 내려놓기","설정 열기 / 닫기","설정 · 일시정지"};
+            string[] actions={"화면 기준 상하좌우 이동","시점 회전","사과를 들면 던지기 · 도구 사용","전기봉 / 사과 전환","설정 열기 / 닫기","설정 · 일시정지"};
             for(int i=0;i<keys.Length;i++)
             {
                 float y=84-i*44;
@@ -38,8 +38,8 @@ namespace FruitFlyParenting.UI
             if(Keyboard.current!=null && Keyboard.current.f1Key.wasPressedThisFrame) open=!open;
             expanded.gameObject.SetActive(open && !ComfortController.IsPaused && !Corridor.TransitionView.BlocksGameplayInput);
             footer.text = ComfortController.IsPaused || Corridor.TransitionView.BlocksGameplayInput || (ComfortController.Current?.Presentation!=null && !ComfortController.Current.Presentation.showControlHints) ? "" :
-                (Tool.AppleThrower.BlocksToolInput ? "좌클릭  사과 던지기     ·     E  내려놓기     ·     F1  도움말" :
-                "WASD  이동     ·     우클릭  시점     ·     E  사과 집기     ·     F1  도움말");
+                (Tool.AppleThrower.BlocksToolInput ? "좌클릭  사과 던지기     ·     E  전기봉으로 전환     ·     F1  도움말" :
+                "WASD  이동     ·     우클릭  시점     ·     E  사과로 전환     ·     F1  도움말");
             if(Debugging.PlaytestRecorder.Current!=null && !ComfortController.IsPaused) footer.text+="     ·     F6 / F7  기록";
         }
     }

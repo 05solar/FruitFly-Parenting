@@ -6,7 +6,7 @@ namespace FruitFlyParenting.Tool
     [RequireComponent(typeof(Rigidbody),typeof(SphereCollider))]
     public sealed class AppleProjectile : MonoBehaviour
     {
-        public const float Radius=.07f;
+        public const float Radius=.055f;
         Rigidbody body;
         SphereCollider shell;
         Transform owner;

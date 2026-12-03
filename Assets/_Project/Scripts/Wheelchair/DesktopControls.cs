@@ -27,6 +27,7 @@ namespace FruitFlyParenting.Wheelchair
         bool headWasEnabled, handWasEnabled, tipWasEnabled, stickWasEnabled;
         bool suppressDrag;
         float yaw, pitch, reach;
+        float equipmentBlend;
         Canvas help;
         CursorLockMode previousLock;
         bool previousVisible;
@@ -114,8 +115,13 @@ namespace FruitFlyParenting.Wheelchair
                 var idleGrip = viewer.transform.position + viewer.transform.right * .23f - viewer.transform.up * .33f + viewer.transform.forward * .28f;
                 var idleDirection = (viewer.transform.forward + viewer.transform.up * .55f - viewer.transform.right * .12f).normalized;
                 float blend = Mathf.Clamp01(reach / .15f);
-                hand.SetPositionAndRotation(Vector3.Lerp(idleGrip, grip + direction * reach, blend),
-                    Quaternion.Slerp(Quaternion.LookRotation(idleDirection, viewer.transform.up), Quaternion.LookRotation(direction, viewer.transform.up), blend));
+                var apples=GetComponent<AppleThrower>();
+                equipmentBlend=Mathf.MoveTowards(equipmentBlend,apples!=null && apples.AppleEquipped ? 1:0,Time.unscaledDeltaTime*7);
+                float toss=apples!=null && apples.AppleEquipped && !apples.Holding ? Mathf.Sin(Mathf.Clamp01((Time.unscaledTime-apples.LastThrowTime)/.28f)*Mathf.PI):0;
+                var appleGrip=viewer.transform.TransformPoint(new Vector3(.18f,-.14f+toss*.035f,.27f+toss*.07f));
+                var appleRotation=viewer.transform.rotation*Quaternion.Euler(-12-toss*12,-8,0);
+                hand.SetPositionAndRotation(Vector3.Lerp(Vector3.Lerp(idleGrip, grip + direction * reach, blend),appleGrip,equipmentBlend),
+                    Quaternion.Slerp(Quaternion.Slerp(Quaternion.LookRotation(idleDirection, viewer.transform.up), Quaternion.LookRotation(direction, viewer.transform.up), blend),appleRotation,equipmentBlend));
             }
             if (help == null) BuildHelp();
         }
