@@ -20,7 +20,7 @@ namespace FruitFlyParenting.Tool
         public float LastThrowTime {get;private set;}=-100;
         public static bool BlocksToolInput => current!=null && (current.AppleEquipped || current.suppressToolUntilRelease || consumedFrame==Time.frameCount);
         public static readonly Vector3 PalmOffset=new Vector3(0,.035f,.10f);
-        public static readonly Vector3 WristOffset=new Vector3(.08f,.035f,.05f);
+        public static readonly Vector3 WristOffset=PalmOffset-new Vector3(0,.04f,.09f);
         static AppleThrower current;
         static int consumedFrame=-1;
         Transform tray,rightHand;

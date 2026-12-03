@@ -37,16 +37,22 @@ namespace FruitFlyParenting.Editor
             var materials = data.materials.Select(s=>Material(s.name,s.color)).ToArray();
             foreach(var part in data.meshes)
             {
-                var mesh = new Mesh { name=part.name, vertices=part.vertices, normals=part.normals, triangles=part.triangles };
+                string path=Root+"Meshes/"+part.name+".asset";
+                var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                bool create=mesh==null;
+                if(create)mesh=new Mesh();else mesh.Clear(false);
+                // CopySerialized does not replace a Mesh's native vertex buffer reliably.
+                // Write into the persistent mesh so both saved and GPU data match the topology.
+                mesh.name=part.name;mesh.vertices=part.vertices;mesh.normals=part.normals;mesh.triangles=part.triangles;
+                mesh.uv=part.vertices.Select(v=>new Vector2(Mathf.Atan2(v.z-.025f,v.x)/(2*Mathf.PI),v.y)).ToArray();
+                mesh.RecalculateTangents();
                 mesh.bindposes = bones.Select(b=>b.worldToLocalMatrix).ToArray();
                 var weights=new BoneWeight[part.vertices.Length];
                 for(int i=0;i<weights.Length;i++) weights[i]=new BoneWeight {
                     boneIndex0=part.joints[i*4],boneIndex1=part.joints[i*4+1],boneIndex2=part.joints[i*4+2],boneIndex3=part.joints[i*4+3],
                     weight0=part.weights[i*4],weight1=part.weights[i*4+1],weight2=part.weights[i*4+2],weight3=part.weights[i*4+3] };
                 mesh.boneWeights=weights; mesh.RecalculateBounds();
-                string path=Root+"Meshes/"+part.name+".asset";
-                var old=AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                if(old==null) AssetDatabase.CreateAsset(mesh,path); else { EditorUtility.CopySerialized(mesh,old); Object.DestroyImmediate(mesh);mesh=old; }
+                if(create)AssetDatabase.CreateAsset(mesh,path);else EditorUtility.SetDirty(mesh);
                 var renderer=new GameObject(part.name).AddComponent<SkinnedMeshRenderer>();renderer.transform.SetParent(root.transform,false);
                 renderer.sharedMesh=mesh;renderer.bones=bones;renderer.rootBone=Bone("Root");renderer.sharedMaterial=materials[part.material];
                 renderer.updateWhenOffscreen=true;renderer.quality=SkinQuality.Bone4;
@@ -93,7 +99,7 @@ namespace FruitFlyParenting.Editor
             seated.HeadRenderers=container.GetComponentsInChildren<Renderer>().Where(r=>r.name.StartsWith("Casual2_Head")).ToArray();
             PrefabUtility.SaveAsPrefabAsset(container,Root+"SeatedPlayer.prefab");Object.DestroyImmediate(container);
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
-            Debug.Log("SEATED_PLAYER_READY: Quaternius Casual Character, 5776 triangles, seated skeleton, separate first-person head.");
+            Debug.Log("SEATED_PLAYER_READY: refined Quaternius character, "+data.meshes.Sum(m=>m.triangles.Length/3)+" triangles, smooth skinned hands and separate first-person head.");
         }
 
         static void PoseConsoleHand(Transform wrist,Func<string,Transform> bone)
@@ -126,12 +132,34 @@ namespace FruitFlyParenting.Editor
             Color color=new Color(rgba[0],rgba[1],rgba[2],rgba[3]).gamma;
             if(name=="LightBrown") ColorUtility.TryParseHtmlString("#548E8A",out color);
             if(name=="LightBlue") ColorUtility.TryParseHtmlString("#283D52",out color);
-            mat.SetColor("_BaseColor",color);mat.SetFloat("_Metallic",0);mat.SetFloat("_Smoothness",.22f);EditorUtility.SetDirty(mat);return mat;
+            bool cloth=name=="LightBrown" || name=="LightBlue";
+            mat.SetColor("_BaseColor",color);mat.SetFloat("_Metallic",0);mat.SetFloat("_Smoothness",name.StartsWith("Skin") ? .34f : cloth ? .16f : .25f);
+            if(cloth)
+            {
+                var texture=FabricTexture();mat.SetTexture("_BaseMap",texture);mat.SetTextureScale("_BaseMap",new Vector2(12,12));
+                mat.SetColor("_SpecColor",new Color(.08f,.08f,.08f));
+            }
+            EditorUtility.SetDirty(mat);return mat;
+        }
+
+        static Texture2D FabricTexture()
+        {
+            const string path=Root+"Materials/WovenCotton.asset";
+            var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if(texture!=null)return texture;
+            texture=new Texture2D(64,64,TextureFormat.RGB24,true) { name="Woven cotton",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4 };
+            var pixels=new Color[64*64];
+            for(int y=0;y<64;y++)for(int x=0;x<64;x++)
+            {
+                float thread=((x/2+y/2)%2==0 ? .97f:.91f)+.015f*Mathf.Sin(x*Mathf.PI*.5f);
+                pixels[y*64+x]=new Color(thread,thread,thread,1);
+            }
+            texture.SetPixels(pixels);texture.Apply(true,false);AssetDatabase.CreateAsset(texture,path);return texture;
         }
 
         public static void BuildAndReview()
         {
-            PlayerEquipmentSetup.Build();Build();
+            Build();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             ShaderUtil.allowAsyncCompilation=false;RenderSettings.ambientMode=AmbientMode.Flat;RenderSettings.ambientLight=new Color(.65f,.68f,.72f);
             var light=new GameObject("Daylight").AddComponent<Light>();light.type=LightType.Directional;light.intensity=1.1f;light.transform.rotation=Quaternion.Euler(45,-30,0);
@@ -157,7 +185,12 @@ namespace FruitFlyParenting.Editor
             joystick.localRotation=Quaternion.identity;seated.UpdatePose();
             foreach(var r in player.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                var mesh=new Mesh();r.BakeMesh(mesh);if(mesh.vertexCount==0)throw new Exception("Empty skinned character mesh");Object.DestroyImmediate(mesh);
+                var mesh=new Mesh();r.BakeMesh(mesh);if(mesh.vertexCount==0)throw new Exception("Empty skinned character mesh");
+                if(r.sharedMesh.triangles.Any(i=>i<0 || i>=r.sharedMesh.vertexCount))
+                    throw new Exception("Invalid saved mesh indices: "+r.name);
+                if(mesh.vertices.Any(v=>!float.IsFinite(v.x) || !float.IsFinite(v.y) || !float.IsFinite(v.z)))
+                    throw new Exception("Invalid skinned vertex: "+r.name);
+                Object.DestroyImmediate(mesh);
             }
             if(player.GetComponentsInChildren<Collider>().Length!=0)throw new Exception("Character must not add physics colliders");
             Debug.Log("SEATED_PLAYER_REVIEWED: exterior, side and console grip captures; no added colliders.");

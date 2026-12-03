@@ -15,6 +15,8 @@ prompts/
 
 Unity 프로젝트 본체는 이 루트의 `Assets/`, `Packages/`, `ProjectSettings/`에 있다.
 
+2026-12-03 플레이어와 사과 잡기 개선: 사과를 옆으로 가로질러 잡던 고정 손 방향을 없애고, 팔뚝에서 손목까지 이어지는 방향으로 아래에서 감싸 쥐도록 수정했다. 손목 굽힘은 30도 이내로 제한하며 손의 회전을 팔뚝에도 분배한다. 기존 CC0 캐릭터의 피부·손·얼굴은 두 단계, 의복·머리카락·신발은 한 단계로 메시를 세분화해 총 52,720개 삼각형으로 다듬고 부드러운 노멀과 직물 재질을 적용했다. 새로운 실사 모델로 교체한 것은 아니다. 사과를 쥔 동안 짧은 캐릭터 팔이 실제 컨트롤러에 닿도록 시각적 팔 길이를 보정하며, HMD와 컨트롤러 위치는 변경하지 않는다. [사과 잡기](docs/images/right-hand-apple-grip.png), [플레이어 시점](docs/images/right-hand-apple.png), [검증 기록](docs/reports/player-wrist-refinement.json).
+
 2026-11-30 콘솔 잡는 자세 수정: 왼손을 세워 엄지와 네 손가락이 조이스틱 봉을 감싸도록 조정했다. 손 위치와 회전은 조이스틱 기울기를 따라간다. [손 자세 미리보기](docs/images/player-console-grip-close.png), [검증 기록](docs/reports/console-grip-validation.json). 최신 Windows 실행 파일은 `Builds/ConsoleGrip/FruitFlyParenting.exe`이며 상세 가구 개선도 포함한다.
 
 2026-11-30 가구 재질 개선: 청년기·중년기와 청소년기 상담/부모 대화 자리에 Poly Haven CC0 가구 5종을 적용했다. 가죽 의자·소파, 원목 수납장, 돌 상판 커피 테이블, 천이 덮인 식탁을 사용하고 작업 책상에서는 천을 제거한다. 원본 UV와 노멀을 유지한 1K 색상·노멀·금속/매끄러움·음영 맵, 직물 러그와 러너를 연결했다. 청년기 조명은 재질의 색이 드러나도록 주황빛을 줄였다. [출처·라이선스](Assets/_Project/Art/ThirdParty/DetailedFurniture/License.txt), [중년기 가구](docs/images/detailed-furniture-middleage-seating.png), [청년기 식탁](docs/images/detailed-furniture-youngadult_dinner.png), [검증 기록](docs/reports/detailed-furniture-validation.json). 재생성: `python tools/prepare_detailed_furniture.py` → Unity 메뉴 `Fruit Fly Parenting/Art/Prepare Detailed Furniture`. 새 Windows 실행 파일은 `Builds/DetailedFurniture/FruitFlyParenting.exe`이며 이전 `FlatHUD` 빌드는 별도로 남긴다.

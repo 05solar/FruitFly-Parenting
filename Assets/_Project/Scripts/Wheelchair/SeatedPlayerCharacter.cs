@@ -15,7 +15,10 @@ namespace FruitFlyParenting.Wheelchair
         public static readonly Vector3 ConsoleWristOffset = new Vector3(-.035f, .082f, -.115f);
         public Camera OwnerCamera { get; private set; }
         Transform joystick, rightGrip;
-        Quaternion leftHandRest, rightHandRest, appleHandRest;
+        Quaternion leftHandRest, rightHandRest;
+        Vector3 forearmPalm;
+        public Quaternion AppleGripFrame { get; private set; }
+        public float RightWristBend => Vector3.Angle(RightWrist.position-RightForearm.position,applePose.Forward(RightWrist));
         bool initialized;
         RightHandApplePose applePose;
         float appleBlend;
@@ -30,7 +33,9 @@ namespace FruitFlyParenting.Wheelchair
                 rightHandRest = Quaternion.Inverse(transform.rotation) * RightWrist.rotation;
                 initialized = true;
                 applePose=new RightHandApplePose(RightWrist);
-                appleHandRest=applePose.GripRotation(RightWrist,transform);
+                var fingers=RightWrist.GetComponentsInChildren<Transform>();
+                Transform Find(string name)=>System.Array.Find(fingers,t=>t.name==name);
+                forearmPalm=RightForearm.InverseTransformDirection(Vector3.Cross(Find("Middle2.R").position-RightWrist.position,Find("Index2.R").position-Find("Pinky2.R").position).normalized);
                 rightWristLocal=RightWrist.localPosition;
             }
         }
@@ -89,11 +94,37 @@ namespace FruitFlyParenting.Wheelchair
                 SolveArm(RightUpperArm, RightForearm, RightWrist,
                     wristTarget,
                     transform.TransformPoint(new Vector3(.45f, .73f, .1f)));
-                // The stylized avatar has shorter arms than the player. Keep the palm on the
-                // tracked fruit with visual forearm reach; never move the controller or camera.
-                RightWrist.position=Vector3.Lerp(RightWrist.position,wristTarget,appleBlend);
-                RightWrist.rotation = rightGrip.rotation * Quaternion.Slerp(rightHandRest,appleHandRest,appleBlend);
-                applePose?.Apply(rightGrip,apples!=null && apples.Holding,appleBlend);
+                var batonPosition=RightWrist.position;
+                var center=rightGrip.TransformPoint(Tool.AppleThrower.PalmOffset);
+                var forward=rightGrip.forward;
+                var thumbSide=rightGrip.right;
+                if(appleBlend>0)
+                {
+                    // The fruit stays on the tracked controller. Fit the visual arm behind it,
+                    // limiting wrist flexion instead of forcing the fingers across the forearm.
+                    for(int i=0;i<4;i++)
+                    {
+                        thumbSide=Vector3.ProjectOnPlane(rightGrip.right,forward).normalized;
+                        if(thumbSide.sqrMagnitude<.01f)thumbSide=Vector3.Cross(rightGrip.up,forward).normalized;
+                        var palmDirection=Vector3.Cross(forward,thumbSide).normalized;
+                        wristTarget=center-forward*.09f-palmDirection*.04f;
+                        SolveArm(RightUpperArm,RightForearm,RightWrist,wristTarget,transform.TransformPoint(new Vector3(.45f,.73f,.1f)));
+                        RightWrist.position=wristTarget;
+                        var forearm=(wristTarget-RightForearm.position).normalized;
+                        forward=Vector3.RotateTowards(forearm,rightGrip.forward,30*Mathf.Deg2Rad,0).normalized;
+                    }
+                    thumbSide=Vector3.ProjectOnPlane(rightGrip.right,forward).normalized;
+                    var palm=Vector3.Cross(forward,thumbSide).normalized;
+                    AppleGripFrame=Quaternion.LookRotation(forward,palm);
+                    var axis=(RightWrist.position-RightForearm.position).normalized;
+                    var from=Vector3.ProjectOnPlane(RightForearm.TransformDirection(forearmPalm),axis);
+                    var to=Vector3.ProjectOnPlane(palm,axis);
+                    // Share hand roll with the forearm so the wrist skin does not corkscrew.
+                    RightForearm.rotation=Quaternion.AngleAxis(Vector3.SignedAngle(from,to,axis)*appleBlend,axis)*RightForearm.rotation;
+                    RightWrist.position=Vector3.Lerp(batonPosition,wristTarget,appleBlend);
+                }
+                RightWrist.rotation=Quaternion.Slerp(rightGrip.rotation*rightHandRest,applePose.GripRotation(forward,thumbSide),appleBlend);
+                applePose.Apply(center,AppleGripFrame,apples!=null && apples.Holding,appleBlend);
             }
         }
 

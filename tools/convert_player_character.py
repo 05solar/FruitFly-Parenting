@@ -12,6 +12,65 @@ import numpy as np
 ROOT = Path('Assets/_Project/Art/ThirdParty/PlayerCharacter')
 
 
+def refine(part, bone_count, rounds):
+    """Weld the source's flat-shaded triangles, then Loop-subdivide the skin.
+
+    Open material borders stay fixed so shirt/skin and shoe seams still meet.
+    Apply the same subdivision stencils to skin weights as to positions.
+    """
+    source = np.array([[v[k] for k in ('x', 'y', 'z')] for v in part['vertices']])
+    points, indices, mapping, skin = [], [], {}, []
+    for i, p in enumerate(source):
+        key = tuple(np.round(p, 6))
+        if key not in mapping:
+            mapping[key] = len(points)
+            points.append(p)
+            w = np.zeros(bone_count)
+            for j, weight in zip(part['joints'][i*4:i*4+4], part['weights'][i*4:i*4+4]):
+                w[j] += weight
+            skin.append(w)
+        indices.append(mapping[key])
+    data = np.column_stack([points, skin])
+    faces = np.array(indices)[np.array(part['triangles']).reshape(-1, 3)]
+    for _ in range(rounds):
+        edges, neighbors = {}, [set() for _ in data]
+        for a, b, c in faces:
+            for v, w, opposite in ((a, b, c), (b, c, a), (c, a, b)):
+                edges.setdefault(tuple(sorted((v, w))), []).append(opposite)
+                neighbors[v].add(w); neighbors[w].add(v)
+        boundary = {v for edge, opposite in edges.items() if len(opposite) != 2 for v in edge}
+        updated = []
+        for i, adjacent in enumerate(neighbors):
+            n = len(adjacent)
+            beta = 3/16 if n == 3 else 3/(8*n) if n else 0
+            updated.append(data[i] if i in boundary or n == 0 else
+                           data[i]*(1-n*beta)+data[list(adjacent)].sum(axis=0)*beta)
+        edge_index = {}
+        for (a, b), opposite in edges.items():
+            edge_index[a, b] = len(updated)
+            updated.append((data[a]+data[b])*3/8+data[opposite].sum(axis=0)/8
+                           if len(opposite) == 2 else (data[a]+data[b])/2)
+        refined = []
+        for a, b, c in faces:
+            ab, bc, ca = [edge_index[tuple(sorted(e))] for e in ((a,b),(b,c),(c,a))]
+            refined.extend(((a,ab,ca),(ab,b,bc),(ca,bc,c),(ab,bc,ca)))
+        data, faces = np.array(updated), np.array(refined)
+    p, weights = data[:, :3], data[:, 3:]
+    normals = np.zeros_like(p)
+    # The importer uses Unity's reflected clockwise winding.
+    face_normals = np.cross(p[faces[:,1]]-p[faces[:,0]], p[faces[:,2]]-p[faces[:,0]])
+    for column in range(3): np.add.at(normals, faces[:,column], face_normals)
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)
+    chosen = np.argsort(weights, axis=1)[:, -4:][:, ::-1]
+    weights = np.take_along_axis(weights, chosen, axis=1)
+    weights /= np.maximum(weights.sum(axis=1, keepdims=True), 1e-9)
+    # Keep unused slots canonical rather than retaining arbitrary argsort ties.
+    chosen[weights == 0] = 0
+    def vectors(values): return [dict(zip(('x','y','z'),map(float,v))) for v in values]
+    part.update(vertices=vectors(p), normals=vectors(normals), triangles=faces.flatten().tolist(),
+                joints=chosen.flatten().tolist(), weights=weights.flatten().tolist())
+
+
 def convert():
     raw = (ROOT / 'CasualCharacter.glb').read_bytes()
     size = struct.unpack_from('<I', raw, 12)[0]
@@ -77,6 +136,8 @@ def convert():
                            'triangles': read(primitive['indices']).reshape(-1, 3)[:, ::-1].flatten().tolist(),
                            'joints': read(a['JOINTS_0']).flatten().tolist(),
                            'weights': weights.flatten().tolist()})
+    for part in meshes:
+        refine(part, len(bones), 2 if part['name'] in ('Casual2_Body_1','Casual2_Head_0') else 1)
     output = {'bones': bones, 'meshes': meshes,
               'materials': [{'name': m['name'], 'color': m['pbrMetallicRoughness']['baseColorFactor']}
                             for m in doc['materials']]}

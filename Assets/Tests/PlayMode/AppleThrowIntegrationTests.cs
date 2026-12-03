@@ -117,7 +117,8 @@ namespace FruitFlyParenting.Tests.PlayMode
             Assert.IsTrue(thrower.Holding);Assert.AreSame(thrower.RightHand,thrower.AvailableApple.transform.parent);
             Assert.Less(Vector3.Distance(thrower.AvailableApple.transform.localPosition,AppleThrower.PalmOffset),.0001f);
             Assert.Less(Vector3.Distance(left,seated.LeftWrist.position),.003f);
-            Assert.Less(Vector3.Distance(seated.RightWrist.position,thrower.RightHand.TransformPoint(AppleThrower.WristOffset)),.003f,"Palm must not separate from the held apple when arm IK reaches its limit.");
+            Assert.That(Vector3.Distance(seated.RightWrist.position,thrower.HeldPosition),Is.InRange(.09f,.11f),"The fruit must stay within the palm's reach.");
+            Assert.LessOrEqual(seated.RightWristBend,31,"The wrist must continue the forearm, not bend backwards to reach the fruit.");
             var viewport=Camera.main.WorldToViewportPoint(thrower.HeldPosition);
             Assert.That(viewport.x,Is.InRange(.1f,.9f));Assert.That(viewport.y,Is.InRange(.1f,.9f));
             Assert.Greater(Quaternion.Angle(rest,bone.localRotation),10);
@@ -125,9 +126,9 @@ namespace FruitFlyParenting.Tests.PlayMode
             foreach(var digit in new[]{"Index","Middle","Ring","Pinky"})
             {
                 var tip=seated.RightWrist.GetComponentsInChildren<Transform>().Single(t=>t.name==digit+"4.R");
-                var surface=thrower.RightHand.InverseTransformVector(tip.position-thrower.HeldPosition);
+                var surface=Quaternion.Inverse(seated.AppleGripFrame)*(tip.position-thrower.HeldPosition);
                 Assert.That(surface.magnitude,Is.InRange(AppleProjectile.Radius,AppleProjectile.Radius+.014f),digit+" fingertip pad must meet the apple surface.");
-                Assert.Less(surface.y,previousHeight-.01f,"Fingers must stay ordered rather than crossing each other.");previousHeight=surface.y;
+                Assert.Less(surface.x,previousHeight-.01f,"Fingers must stay ordered rather than crossing each other.");previousHeight=surface.x;
             }
             Assert.IsFalse(thrower.GetComponentInChildren<LoveStickTool>(true).gameObject.activeInHierarchy);
             var camera=new GameObject("Apple grip review").AddComponent<Camera>();camera.fieldOfView=40;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.14f,.16f,.18f);
@@ -143,6 +144,38 @@ namespace FruitFlyParenting.Tests.PlayMode
             var points=seated.RightWrist.GetComponentsInChildren<Transform>().Where(t=>new[]{"Index4.R","Middle4.R","Ring4.R","Pinky4.R","Thumb3.R"}.Contains(t.name));
             File.WriteAllLines("Logs/right-apple-fingers.txt",points.Select(t=>t.name+" "+thrower.RightHand.InverseTransformVector(t.position-thrower.HeldPosition).ToString("F4")));
             Object.Destroy(image);Object.Destroy(target);Object.Destroy(camera.gameObject);
+        }
+        [UnityTest] public IEnumerator WristRemainsAlignedAcrossControllerPoses()
+        {
+            var seated=Object.FindAnyObjectByType<SeatedPlayerCharacter>();
+            thrower.SetAppleEquipped(true);yield return new WaitForSeconds(.4f);
+            DesktopControls.Current.enabled=false;
+            var positions=new[]{new Vector3(.25f,1.05f,.35f),new Vector3(.5f,.9f,.4f),new Vector3(.12f,1.3f,.3f)};
+            var rotations=new[]{Vector3.zero,new Vector3(-30,40,45),new Vector3(25,-30,-60),new Vector3(0,0,170)};
+            foreach(var position in positions)foreach(var rotation in rotations)
+            {
+                thrower.RightHand.SetPositionAndRotation(thrower.transform.TransformPoint(position),thrower.transform.rotation*Quaternion.Euler(rotation));
+                for(int i=0;i<12;i++)seated.UpdatePose();
+                Assert.LessOrEqual(seated.RightWristBend,31,$"Unnatural wrist at {position} / {rotation}");
+                Assert.That(Vector3.Distance(seated.RightWrist.position,thrower.HeldPosition),Is.InRange(.09f,.11f));
+                Assert.IsFalse(float.IsNaN(seated.RightWrist.rotation.x));
+            }
+        }
+        [Test] public void RefinedCharacterHasValidSavedGeometryAndSkinWeights()
+        {
+            var prefab=Resources.Load<GameObject>("PlayerCharacter/SeatedPlayer");
+            int triangles=0;
+            foreach(var renderer in prefab.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var mesh=renderer.sharedMesh;var indices=mesh.triangles;
+                Assert.Less(indices.Max(),mesh.vertexCount,renderer.name+" has stale saved vertex data.");
+                Assert.AreEqual(mesh.vertexCount,mesh.normals.Length);
+                Assert.AreEqual(mesh.vertexCount,mesh.uv.Length);
+                foreach(var weight in mesh.boneWeights)
+                    Assert.That(weight.weight0+weight.weight1+weight.weight2+weight.weight3,Is.EqualTo(1).Within(.0001f));
+                triangles+=indices.Length/3;
+            }
+            Assert.That(triangles,Is.InRange(50000,60000),"Keep the refined avatar within its VR geometry budget.");
         }
         [UnityTest] public IEnumerator OnlyRightBChangesEquipment_AndMenusBlockSwitching()
         {

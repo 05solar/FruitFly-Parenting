@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-03",
+  "request": "사과를 쥔 손목의 역방향 꺾임 수정 및 플레이어 외형 개선",
+  "wrist": {
+    "maxFlexionDegrees": 30,
+    "controllerPosesChecked": 12,
+    "approach": "Fit wrist behind held fruit, constrain flexion relative to forearm, distribute roll through forearm, solve fingers against fruit surface",
+    "trackedTransformsModified": false
+  },
+  "art": {
+    "source": "Quaternius Casual Character (CC0)",
+    "newExternalCharacter": false,
+    "originalTriangles": 5776,
+    "refinedTriangles": 52720,
+    "changes": [
+      "Weld flat-shaded vertices",
+      "Loop subdivision with interpolated skin weights",
+      "Smooth normals",
+      "Woven cotton UV/material",
+      "Separate skin smoothness"
+    ],
+    "importFix": "Update persistent Mesh native buffers directly; CopySerialized retained stale vertex buffers."
+  },
+  "tests": {
+    "result": "Passed",
+    "total": 18,
+    "passed": 18,
+    "failed": 0,
+    "results": "Logs/wrist-refined-final-tests.xml",
+    "coverage": [
+      "12 hand positions/rotations with wrist flexion limit",
+      "Fingertip surface contact and non-crossing order",
+      "Tracked fruit attachment, throw velocity, pause/tracking loss",
+      "Keyboard E / right B selection and baton restoration",
+      "Saved mesh index/vertex/UV/weight integrity",
+      "Desktop controls and seated character"
+    ]
+  },
+  "build": {
+    "result": "Succeeded",
+    "path": "Builds/ConsoleGrip/FruitFlyParenting.exe",
+    "log": "Logs/build-player-wrist-refined.log",
+    "assemblySha256": "f9c9345e464e1b6fe785b96e3aad51f526e7025c13472d2a0c496e46ae80641a"
+  },
+  "screenshots": [
+    "docs/images/right-hand-apple-grip.png",
+    "docs/images/right-hand-apple.png"
+  ],
+  "limitations": [
+    "Physical headset/controller comfort and appearance still require user playtest; automated pose tests do not replace wearing the headset."
+  ],
+  "standalone": {
+    "processId": 56944,
+    "responding": true,
+    "log": "Logs/player-wrist-refined-player.log",
+    "checked": "Selected apple with E and visually inspected standalone first-person grip. No managed exception found in startup log.",
+    "currentEquipment": "Apple"
+  }
+}
