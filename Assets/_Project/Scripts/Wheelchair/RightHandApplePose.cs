@@ -56,10 +56,10 @@ namespace FruitFlyParenting.Wheelchair
                 }
                 if(holding)
                 {
-                    Aim("Thumb1","Thumb2",center+frame*new Vector3(.052f,-.018f,-.025f));
-                    Aim("Thumb2","Thumb3",center+frame*new Vector3(.045f,.025f,-.028f));
+                    Aim("Thumb1","Thumb2",center+frame*new Vector3(.025f,.03f,-.045f));
+                    Aim("Thumb2","Thumb3",center+frame*new Vector3(-.02f,.045f,-.035f));
                     if(bones.TryGetValue("Thumb3.R",out var thumb))
-                        thumb.rotation=Quaternion.FromToRotation(thumb.up,frame*new Vector3(-.4f,.85f,.2f).normalized)*thumb.rotation;
+                        thumb.rotation=Quaternion.FromToRotation(thumb.up,frame*new Vector3(-.9f,.1f,.2f).normalized)*thumb.rotation;
                 }
             }
             float smoothing=1-Mathf.Exp(-22*Time.unscaledDeltaTime);

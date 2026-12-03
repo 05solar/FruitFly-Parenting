@@ -117,13 +117,47 @@ namespace FruitFlyParenting.Wheelchair
                 float blend = Mathf.Clamp01(reach / .15f);
                 var apples=GetComponent<AppleThrower>();
                 equipmentBlend=Mathf.MoveTowards(equipmentBlend,apples!=null && apples.AppleEquipped ? 1:0,Time.unscaledDeltaTime*7);
-                float toss=apples!=null && apples.AppleEquipped && !apples.Holding ? Mathf.Sin(Mathf.Clamp01((Time.unscaledTime-apples.LastThrowTime)/.28f)*Mathf.PI):0;
-                var appleGrip=viewer.transform.TransformPoint(new Vector3(.18f,-.14f+toss*.035f,.27f+toss*.07f));
-                var appleRotation=viewer.transform.rotation*Quaternion.Euler(-12-toss*12,-8,0);
+                AppleHandPose(apples,out var localGrip,out var localRotation);
+                var appleGrip=viewer.transform.TransformPoint(localGrip);
+                var appleRotation=viewer.transform.rotation*localRotation;
                 hand.SetPositionAndRotation(Vector3.Lerp(Vector3.Lerp(idleGrip, grip + direction * reach, blend),appleGrip,equipmentBlend),
                     Quaternion.Slerp(Quaternion.Slerp(Quaternion.LookRotation(idleDirection, viewer.transform.up), Quaternion.LookRotation(direction, viewer.transform.up), blend),appleRotation,equipmentBlend));
             }
             if (help == null) BuildHelp();
+        }
+        static void AppleHandPose(AppleThrower apples,out Vector3 position,out Quaternion rotation)
+        {
+            var ready=new Vector3(.18f,-.14f,.27f);
+            var cocked=new Vector3(.27f,.04f,-.12f);
+            var release=new Vector3(.16f,-.015f,.42f);
+            var follow=new Vector3(.02f,-.28f,.49f);
+            var readyRotation=Quaternion.Euler(-12,-8,0);
+            var cockedRotation=Quaternion.Euler(-75,-15,-15);
+            var releaseRotation=Quaternion.Euler(5,-8,5);
+            var followRotation=Quaternion.Euler(35,-22,12);
+            float progress=apples?.DesktopPitchProgress??-1;
+            float windup=apples?.DesktopWindup??0;
+            if(progress<0 || progress<.25f)
+            {
+                float t=progress<0 ? windup:Mathf.Lerp(apples.PitchStartWindup,1,Mathf.SmoothStep(0,1,progress/.25f));
+                position=Vector3.Lerp(ready,cocked,Mathf.SmoothStep(0,1,t));rotation=Quaternion.Slerp(readyRotation,cockedRotation,t);
+            }
+            else if(progress<.62f)
+            {
+                float t=(progress-.25f)/.37f;t*=t;
+                position=Vector3.Lerp(cocked,release,t);position.y+=Mathf.Sin(t*Mathf.PI)*.07f;
+                rotation=Quaternion.Slerp(cockedRotation,releaseRotation,t);
+            }
+            else if(progress<1)
+            {
+                float t=Mathf.SmoothStep(0,1,(progress-.62f)/.38f);
+                position=Vector3.Lerp(release,follow,t);rotation=Quaternion.Slerp(releaseRotation,followRotation,t);
+            }
+            else
+            {
+                float t=Mathf.SmoothStep(0,1,(progress-1)/.6f);
+                position=Vector3.Lerp(follow,ready,t);rotation=Quaternion.Slerp(followRotation,readyRotation,t);
+            }
         }
         public static Ray InteractionRay(Camera camera)
         {

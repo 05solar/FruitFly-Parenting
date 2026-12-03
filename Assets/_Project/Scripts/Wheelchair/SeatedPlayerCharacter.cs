@@ -97,23 +97,27 @@ namespace FruitFlyParenting.Wheelchair
                 var batonPosition=RightWrist.position;
                 var center=rightGrip.TransformPoint(Tool.AppleThrower.PalmOffset);
                 var forward=rightGrip.forward;
-                var thumbSide=rightGrip.right;
+                var thumbSide=rightGrip.up;
+                float highReach=Mathf.InverseLerp(RightUpperArm.position.y-.03f,RightUpperArm.position.y+.2f,wristTarget.y);
+                var elbowHint=Vector3.Lerp(transform.TransformPoint(new Vector3(.45f,.73f,.1f)),
+                    RightUpperArm.position+transform.right*.24f+transform.up*.02f-transform.forward*.12f,highReach);
                 if(appleBlend>0)
                 {
                     // The fruit stays on the tracked controller. Fit the visual arm behind it,
                     // limiting wrist flexion instead of forcing the fingers across the forearm.
                     for(int i=0;i<4;i++)
                     {
-                        thumbSide=Vector3.ProjectOnPlane(rightGrip.right,forward).normalized;
-                        if(thumbSide.sqrMagnitude<.01f)thumbSide=Vector3.Cross(rightGrip.up,forward).normalized;
+                        thumbSide=Vector3.ProjectOnPlane(rightGrip.up,forward).normalized;
+                        if(thumbSide.sqrMagnitude<.01f)thumbSide=Vector3.Cross(forward,rightGrip.right).normalized;
                         var palmDirection=Vector3.Cross(forward,thumbSide).normalized;
                         wristTarget=center-forward*.09f-palmDirection*.04f;
-                        SolveArm(RightUpperArm,RightForearm,RightWrist,wristTarget,transform.TransformPoint(new Vector3(.45f,.73f,.1f)));
+                        SolveArm(RightUpperArm,RightForearm,RightWrist,wristTarget,elbowHint);
                         RightWrist.position=wristTarget;
                         var forearm=(wristTarget-RightForearm.position).normalized;
                         forward=Vector3.RotateTowards(forearm,rightGrip.forward,30*Mathf.Deg2Rad,0).normalized;
                     }
-                    thumbSide=Vector3.ProjectOnPlane(rightGrip.right,forward).normalized;
+                    thumbSide=Vector3.ProjectOnPlane(rightGrip.up,forward).normalized;
+                    if(thumbSide.sqrMagnitude<.01f)thumbSide=Vector3.Cross(forward,rightGrip.right).normalized;
                     var palm=Vector3.Cross(forward,thumbSide).normalized;
                     AppleGripFrame=Quaternion.LookRotation(forward,palm);
                     var axis=(RightWrist.position-RightForearm.position).normalized;

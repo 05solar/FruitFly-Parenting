@@ -123,8 +123,8 @@ namespace FruitFlyParenting.UI
         {
             Label(page,"PC heading","키보드 · 마우스",new Vector2(345,36),new Vector2(-192,166),24);
             Label(page,"VR heading","VR 컨트롤러",new Vector2(345,36),new Vector2(192,166),24);
-            string[] pc={"WASD / 방향키\n상하좌우 이동","마우스 오른쪽 드래그\n시점 둘러보기","E  /  왼쪽 클릭\n장비 전환  /  던지기·도구 사용","Enter / 클릭  ·  Esc\n다음 대사  ·  설정 열기·닫기"};
-            string[] vr={"왼쪽 스틱\n상하좌우 이동","오른쪽 스틱\n방향 회전","오른손 B · 장비 전환\n오른손 그립 · 쥐었다 놓아 던지기","오른손 A  ·  왼손 Y\n다음·선택  ·  설정 열기·닫기"};
+            string[] pc={"WASD / 방향키\n상하좌우 이동","마우스 오른쪽 드래그\n시점 둘러보기","E · 장비 전환\n좌클릭 유지 → 놓기 · 던지기","Enter / 클릭  ·  Esc\n다음 대사  ·  설정 열기·닫기"};
+            string[] vr={"왼쪽 스틱\n상하좌우 이동","오른쪽 스틱\n방향 회전","오른손 B · 장비 전환\n그립을 쥐고 팔을 휘두르며 놓기","오른손 A  ·  왼손 Y\n다음·선택  ·  설정 열기·닫기"};
             for(int i=0;i<4;i++)
             {Label(page,"PC control "+i,pc[i],new Vector2(345,76),new Vector2(-192,90-i*90),21);Label(page,"VR control "+i,vr[i],new Vector2(345,76),new Vector2(192,90-i*90),21);}
         }

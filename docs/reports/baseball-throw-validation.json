@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-03",
+  "request": "사과를 야구공처럼 던지기",
+  "desktop": {
+    "input": "Hold left mouse to prepare, release to pitch",
+    "prepareSeconds": 0.45,
+    "releaseAtSeconds": 0.2356,
+    "launchSpeedRange": [
+      9,
+      16
+    ],
+    "release": "LateUpdate after the animated hand reaches its forward release point",
+    "cancel": [
+      "pause",
+      "focus loss",
+      "switch equipment",
+      "input mode switch",
+      "UI click"
+    ]
+  },
+  "vr": {
+    "input": "Select apple with right B; hold grip, swing arm, release grip",
+    "velocity": "Tracked device linear velocity + cross(angular velocity, rotated fruit offset); finite pose difference fallback",
+    "releaseWindowSeconds": 0.07,
+    "swingGain": 1.25,
+    "gainSpeedThreshold": 1,
+    "maximumSpeed": 22,
+    "maximumSpin": 40,
+    "stoppedRelease": "drop, no minimum launch speed",
+    "trackingLoss": "clear velocity and require a new grip press"
+  },
+  "pose": {
+    "grip": "Side grip with fingers wrapping the fruit and thumb opposing below",
+    "arm": "Raised elbow during overhead reach; wind-up, acceleration, release, follow-through, recovery",
+    "wristFlexionLimitDegrees": 30,
+    "hmdPoseModified": false
+  },
+  "verification": {
+    "result": "Passed",
+    "total": 26,
+    "passed": 26,
+    "failed": 0,
+    "results": "Logs/baseball-throw-tests.xml",
+    "cases": [
+      "72/90/120 Hz constant swing",
+      "Native velocity and angular offset",
+      "Release frame preserves recent swing; stop becomes a drop",
+      "Forward swing replaces backward wind-up",
+      "Tracking jumps/long frames reset history",
+      "PC hold does not throw; forward release and spin; baton blocked",
+      "Pause cancels prepared pitch",
+      "Existing reward, equipment and character tests"
+    ]
+  },
+  "build": {
+    "result": "Succeeded",
+    "path": "Builds/ConsoleGrip/FruitFlyParenting.exe",
+    "log": "Logs/build-baseball-throw.log",
+    "assemblySha256": "35653693391fab19df9fba39f94440dc8e8956482beb315b43c0290ea7f53c5f"
+  },
+  "captures": [
+    "docs/images/baseball-windup.png",
+    "docs/images/baseball-follow-through.png",
+    "docs/images/baseball-release.png"
+  ],
+  "limitations": [
+    "Physical headset/controller throwing feel requires a user playtest; no claim of worn-headset verification."
+  ],
+  "standalone": {
+    "processId": 73592,
+    "log": "Logs/baseball-throw-player.log",
+    "checked": [
+      "E selects apple",
+      "Mouse press and release plays overhead throw",
+      "Fruit visibly separates and travels forward",
+      "New apple appears in the hand after the throw"
+    ],
+    "managedExceptionsFound": false
+  }
+}

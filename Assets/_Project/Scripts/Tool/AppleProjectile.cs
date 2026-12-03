@@ -22,14 +22,15 @@ namespace FruitFlyParenting.Tool
         }
         public void IgnoreOwner(Transform owner)
         {this.owner=owner;foreach(var collider in owner.GetComponentsInChildren<Collider>(true))if(collider!=shell)Physics.IgnoreCollision(shell,collider);}
-        public void Release(Vector3 velocity)
+        public void Release(Vector3 velocity,Vector3 angularVelocity=default)
         {
             if(released)return;
             transform.SetParent(null,true);released=true;eligible=velocity.magnitude>=1f;
             previousPosition=transform.position;shell.enabled=true;body.isKinematic=false;
             if(owner!=null)IgnoreOwner(owner);
             body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
-            body.linearVelocity=Vector3.ClampMagnitude(velocity,14);body.angularVelocity=new Vector3(2,1,3);
+            body.linearVelocity=Vector3.ClampMagnitude(velocity,22);body.maxAngularVelocity=40;
+            body.angularVelocity=Vector3.ClampMagnitude(angularVelocity,40);
             Destroy(gameObject,8);
         }
         public bool TryHit(FlyAgent fly)

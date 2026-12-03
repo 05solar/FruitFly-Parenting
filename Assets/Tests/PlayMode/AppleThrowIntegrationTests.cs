@@ -209,10 +209,44 @@ namespace FruitFlyParenting.Tests.PlayMode
             Assert.That(thrower.Holding,Is.True);var apple=thrower.AvailableApple;
             InputSystem.QueueStateEvent(keys,new KeyboardState());
             InputSystem.QueueStateEvent(mouse,new MouseState{position=new Vector2(Screen.width*.5f,Screen.height*.5f)}.WithButton(MouseButton.Left));
+            yield return new WaitForSeconds(.5f);
+            Assert.IsFalse(apple.IsReleased,"Holding the button must cock the arm, not fire the fruit.");
+            Assert.Greater(thrower.DesktopWindup,.9f);
+            var cocked=Camera.main.transform.InverseTransformPoint(thrower.RightHand.position);
+            Assert.Less(cocked.z,0,"Overarm preparation must move the hand back beside the head.");
+            CapturePitch("Logs/baseball-windup.png");
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=new Vector2(Screen.width*.5f,Screen.height*.5f)});
             yield return null;yield return null;
+            Assert.IsFalse(apple.IsReleased,"The fruit must stay in the hand until the forward release point.");
+            yield return new WaitForSeconds(.27f);
             Assert.That(apple.IsReleased,Is.True);Assert.That(thrower.Holding,Is.False);
+            Assert.Greater(apple.GetComponent<Rigidbody>().linearVelocity.magnitude,8);
+            Assert.Greater(apple.GetComponent<Rigidbody>().angularVelocity.magnitude,5);
+            CapturePitch("Logs/baseball-follow-through.png");
             Assert.That(DesktopControls.Current.ToolExtended,Is.False);
             yield return new WaitForSeconds(.2f);Assert.That(DesktopControls.Current.ToolExtended,Is.False);
+        }
+        [UnityTest] public IEnumerator PauseCancelsPreparedDesktopPitchWithoutThrowingOnResume()
+        {
+            thrower.SetAppleEquipped(true);yield return null;
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=new Vector2(Screen.width*.5f,Screen.height*.5f)}.WithButton(MouseButton.Left));
+            yield return new WaitForSeconds(.15f);
+            var apple=thrower.AvailableApple;
+            ComfortController.Current.SetMenuOpen(true);yield return null;
+            InputSystem.QueueStateEvent(mouse,new MouseState());yield return null;
+            ComfortController.Current.SetMenuOpen(false);yield return new WaitForSeconds(.4f);
+            Assert.IsTrue(thrower.Holding);Assert.IsFalse(apple.IsReleased);Assert.AreEqual(0,thrower.DesktopWindup);
+        }
+        static void CapturePitch(string path)
+        {
+            var seated=Object.FindAnyObjectByType<SeatedPlayerCharacter>();
+            var camera=new GameObject("Pitch review").AddComponent<Camera>();camera.fieldOfView=45;
+            camera.transform.position=seated.transform.TransformPoint(new Vector3(1.5f,1.45f,1.5f));
+            camera.transform.LookAt(seated.transform.TransformPoint(new Vector3(.1f,1,.15f)));
+            var target=new RenderTexture(1000,800,24);camera.targetTexture=target;camera.aspect=1.25f;camera.Render();
+            var old=RenderTexture.active;RenderTexture.active=target;var image=new Texture2D(1000,800,TextureFormat.RGB24,false);
+            image.ReadPixels(new Rect(0,0,1000,800),0,0);image.Apply();File.WriteAllBytes(path,image.EncodeToPNG());
+            RenderTexture.active=old;camera.targetTexture=null;Object.Destroy(image);Object.Destroy(target);Object.Destroy(camera.gameObject);
         }
     }
 }

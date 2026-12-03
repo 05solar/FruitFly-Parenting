@@ -29,8 +29,14 @@ namespace FruitFlyParenting.Tool
         WheelchairLocomotion chair;
         InputAction switchInput;
         float replenishAt;
-        Vector3 previousHand,handVelocity;
-        bool sampled,previousGrip,releaseArmed,trackedHand;
+        readonly ThrowMotion motion=new ThrowMotion();
+        bool previousGrip,releaseArmed,trackedHand;
+        bool windingUp,desktopPitch,lastDesktop;
+        float windup,pitchTime,pitchStartWindup,pitchPower;
+        Vector3 pitchTarget;
+        public float DesktopWindup=>windup;
+        public float DesktopPitchProgress=>desktopPitch ? pitchTime/.38f:-1;
+        public float PitchStartWindup=>pitchStartWindup;
         bool suppressToolUntilRelease;
         static Material red,brown,green;
         static Mesh appleMesh;
@@ -70,21 +76,21 @@ namespace FruitFlyParenting.Tool
         public bool Grab()
         {
             if(Blocked || !AppleEquipped || AvailableApple==null || Holding)return false;
-            Holding=true;sampled=false;releaseArmed=false;handVelocity=Vector3.zero;
+            Holding=true;motion.Reset();releaseArmed=false;
             AvailableApple.transform.SetParent(rightHand,false);
             AvailableApple.transform.SetLocalPositionAndRotation(PalmOffset,Quaternion.identity);
             AvailableApple.gameObject.SetActive(true);return true;
         }
-        public void Throw(Vector3 velocity)
+        public void Throw(Vector3 velocity,Vector3 spin=default)
         {
             if(!Holding || AvailableApple==null || Blocked)return;
-            consumedFrame=Time.frameCount;suppressToolUntilRelease=true;AvailableApple.Release(velocity);
+            consumedFrame=Time.frameCount;suppressToolUntilRelease=true;AvailableApple.Release(velocity,spin);
             LastThrowTime=Time.unscaledTime;
-            AvailableApple=null;Holding=false;sampled=false;releaseArmed=false;replenishAt=Time.time+1;
+            AvailableApple=null;Holding=false;motion.Reset();releaseArmed=false;replenishAt=Time.time+1;
         }
         void CancelHold()
         {
-            Holding=false;sampled=false;releaseArmed=false;handVelocity=Vector3.zero;
+            Holding=false;motion.Reset();releaseArmed=false;CancelPitch();
             if(AvailableApple!=null)
             {
                 AvailableApple.transform.SetParent(tray,false);
@@ -92,12 +98,13 @@ namespace FruitFlyParenting.Tool
                 AvailableApple.gameObject.SetActive(false);
             }
         }
-        public void SampleTrackedHand(Vector3 position,Quaternion rotation,bool tracked,bool grip,float deltaTime)
+        void CancelPitch(){windingUp=desktopPitch=false;windup=pitchTime=0;}
+        public void SampleTrackedHand(Vector3 position,Quaternion rotation,bool tracked,bool grip,float deltaTime,Vector3? velocity=null,Vector3? angularVelocity=null)
         {
             trackedHand=tracked;
             if(Blocked || !tracked)
             {
-                sampled=false;releaseArmed=false;handVelocity=Vector3.zero;previousGrip=grip;
+                motion.Reset();releaseArmed=false;previousGrip=grip;
                 if(AvailableApple!=null && Holding)AvailableApple.gameObject.SetActive(tracked);
                 return;
             }
@@ -105,13 +112,17 @@ namespace FruitFlyParenting.Tool
             if(Holding)
             {
                 var center=position+rotation*PalmOffset;
-                if(sampled && deltaTime>0 && deltaTime<=.12f && Vector3.Distance(center,previousHand)<.7f)
-                    handVelocity=Vector3.Lerp(handVelocity,(center-previousHand)/deltaTime,.65f);
-                else handVelocity=Vector3.zero;
-                previousHand=center;sampled=true;
+                bool continuous=motion.SampleHand(position,rotation,deltaTime,velocity,angularVelocity);
+                if(!continuous)releaseArmed=false;
                 AvailableApple.gameObject.SetActive(true);AvailableApple.transform.SetPositionAndRotation(center,rotation);
-                if(grip && !previousGrip)releaseArmed=true;
-                if(!grip && previousGrip && releaseArmed)Throw(handVelocity);
+                if(continuous && grip && !previousGrip)releaseArmed=true;
+                if(!grip && previousGrip && releaseArmed)
+                {
+                    motion.Release(out var speed,out var spin);
+                    // A modest gain makes a seated overarm swing useful without turning
+                    // a stationary release into a shot or changing the player's aim.
+                    Throw(speed*(speed.magnitude>1 ? 1.25f:1),spin);
+                }
             }
             previousGrip=grip;
         }
@@ -119,6 +130,7 @@ namespace FruitFlyParenting.Tool
         {
             if(origin==null || origin.Camera==null)return;
             bool desktop=DesktopControls.Current!=null && DesktopControls.Current.IsDesktopMode;
+            if(desktop!=lastDesktop){CancelPitch();motion.Reset();releaseArmed=false;previousGrip=false;lastDesktop=desktop;}
             if(Mouse.current==null || !Mouse.current.leftButton.isPressed)suppressToolUntilRelease=false;
             if(!Blocked && ((desktop && (Application.isFocused || Application.isBatchMode) && Keyboard.current!=null && Keyboard.current.eKey.wasPressedThisFrame) || (!desktop && switchInput.WasPressedThisFrame())))
                 SetAppleEquipped(!AppleEquipped);
@@ -135,29 +147,49 @@ namespace FruitFlyParenting.Tool
             {
                 hint.transform.parent.gameObject.SetActive(!Blocked && !desktop && (ComfortController.Current?.Presentation?.showControlHints??true));
                 hint.transform.parent.rotation=origin.Camera.transform.rotation;
-                hint.text=AppleEquipped ? "사과 · 오른손 그립을 쥐었다 놓아 던지기\nB · 전기봉으로 전환":"전기봉 · B를 눌러 사과로 전환";
+                hint.text=AppleEquipped ? "사과 · 그립을 쥐고 팔을 휘두르며 놓기\nB · 전기봉으로 전환":"전기봉 · B를 눌러 사과로 전환";
             }
             if(desktop)
             {
-                if(Blocked || (!Application.isFocused && !Application.isBatchMode)){sampled=false;releaseArmed=false;return;}
+                if(Blocked || (!Application.isFocused && !Application.isBatchMode)){motion.Reset();releaseArmed=false;CancelPitch();return;}
+                if(desktopPitch){pitchTime+=Time.unscaledDeltaTime;if(DesktopPitchProgress>=1.6f)CancelPitch();}
                 if(AppleEquipped && AvailableApple!=null && !Holding)Grab();
                 if(Holding)
                 {
                     AvailableApple.gameObject.SetActive(true);
                     var ray=DesktopControls.InteractionRay(origin.Camera);
-                    if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame && consumedFrame!=Time.frameCount && GazeAction.PointerTarget(ray)==null)
-                        Throw((ray.GetPoint(8)-HeldPosition).normalized*9+Vector3.up*1.5f);
+                    var mouse=Mouse.current;
+                    if(mouse!=null && !desktopPitch)
+                    {
+                        if(mouse.leftButton.wasPressedThisFrame && consumedFrame!=Time.frameCount && GazeAction.PointerTarget(ray)==null)windingUp=true;
+                        if(windingUp)
+                        {
+                            windup=Mathf.MoveTowards(windup,1,Time.unscaledDeltaTime/.45f);
+                            if(mouse.leftButton.wasReleasedThisFrame)
+                            {
+                                if(GazeAction.PointerTarget(ray)!=null){CancelPitch();return;}
+                                windingUp=false;desktopPitch=true;pitchTime=0;pitchStartWindup=windup;pitchPower=windup;
+                                pitchTarget=ray.GetPoint(8);
+                                float nearest=8;
+                                foreach(var hit in Physics.RaycastAll(ray,8,~0,QueryTriggerInteraction.Ignore))
+                                    if(hit.distance<nearest && !hit.transform.IsChildOf(transform) && hit.collider.GetComponent<AppleProjectile>()==null)
+                                    {nearest=hit.distance;pitchTarget=hit.point;}
+                            }
+                        }
+                    }
                 }
             }
             else
             {
                 var hand=XRDevice.GetDeviceAtXRNode(XRNode.RightHand);
                 bool tracked=hand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.isTracked,out bool tracking) && tracking;
-                hand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.devicePosition,out Vector3 position);
-                hand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceRotation,out Quaternion rotation);
+                tracked&=hand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.devicePosition,out Vector3 position);
+                tracked&=hand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceRotation,out Quaternion rotation);
                 hand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton,out bool grip);
                 var space=origin.CameraFloorOffsetObject.transform;
-                SampleTrackedHand(space.TransformPoint(position),space.rotation*rotation,tracked,grip,Time.unscaledDeltaTime);
+                Vector3? speed=hand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceVelocity,out var v) ? space.TransformDirection(v):null;
+                Vector3? spin=hand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceAngularVelocity,out var w) ? space.TransformDirection(w):null;
+                SampleTrackedHand(space.TransformPoint(position),space.rotation*rotation,tracked,grip,Time.unscaledDeltaTime,speed,spin);
             }
         }
         void LateUpdate()
@@ -165,6 +197,14 @@ namespace FruitFlyParenting.Tool
             // Parent to the tracked right controller so late XR pose updates carry the fruit with the palm.
             if(Holding && AvailableApple!=null && rightHand!=null && (DesktopControls.Current?.IsDesktopMode==true || trackedHand))
                 AvailableApple.transform.SetLocalPositionAndRotation(PalmOffset,Quaternion.identity);
+            // DesktopControls has now placed the hand at the forward release point.
+            // Detach here, not on mouse-down before the throwing arm has moved.
+            if(desktopPitch && Holding && DesktopPitchProgress>=.62f && !Blocked)
+            {
+                var delta=pitchTarget-HeldPosition;
+                float flightTime=Mathf.Max(.12f,delta.magnitude/Mathf.Lerp(9,16,pitchPower));
+                Throw(delta/flightTime-Physics.gravity*(flightTime*.5f),-origin.Camera.transform.right*18);
+            }
         }
         void OnDisable(){CancelHold();AppleEquipped=false;if(baton!=null)baton.SetActive(true);switchInput?.Disable();if(current==this)current=null;}
         void OnEnable(){if(tray!=null)current=this;switchInput?.Enable();}
