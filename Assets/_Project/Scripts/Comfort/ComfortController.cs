@@ -26,6 +26,11 @@ namespace FruitFlyParenting.Comfort
         Vector3 originBase;
         Canvas menu, menuShade, launcher, feedback, captions, vignetteCanvas, fadeCanvas;
         UI.GameSettingsPanel settings;
+        Canvas collection;
+        UI.CollectionPanel collectionPanel;
+        bool collectionFromSettings;
+        public bool CollectionOpen => collection!=null && collection.gameObject.activeSelf;
+        public UI.CollectionPanel Collection => collectionPanel;
         InputAction menuSelect;
         Text popup, caption, launcherText;
         Image vignetteImage, curtain;
@@ -80,7 +85,8 @@ namespace FruitFlyParenting.Comfort
             if (Preferences == null) return;
             if (!adjustingHeight && (menuInput.WasPressedThisFrame() || ((Application.isFocused || Application.isBatchMode) && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))
             {
-                if(MenuOpen && settings.HandleBack()) { }
+                if(CollectionOpen) CloseCollection();
+                else if(MenuOpen && settings.HandleBack()) { }
                 else if(!MenuOpen && TransitionView.CloseActiveHistory()) { }
                 else SetMenuOpen(!MenuOpen);
                 TransitionView.ConsumeInput();
@@ -91,6 +97,7 @@ namespace FruitFlyParenting.Comfort
             {
                 if (observed != null) observed.Stats.OnStatChanged -= StatChanged;
                 observed = GameState.Current; deltas.Clear();
+                CollectionProgress.Current.ImportCompletedMemories(observed);
                 if (observed != null) observed.Stats.OnStatChanged += StatChanged;
             }
             float strength = Mathf.Max(chair.ActualVelocity.magnitude / .8f, Mathf.Abs(chair.CommandedTurnSpeed) / Mathf.Max(1, Preferences.turnSpeed));
@@ -99,7 +106,7 @@ namespace FruitFlyParenting.Comfort
             feedback.gameObject.SetActive(!MenuOpen && Time.unscaledTime < popupUntil);
             if (Time.unscaledTime >= popupUntil) deltas.Clear();
             captions.gameObject.SetActive(!MenuOpen && Time.unscaledTime < captionUntil);
-            if(MenuOpen && Time.unscaledTime<menuMessageUntil)settings.Status(menuMessage);
+            if(MenuOpen && !CollectionOpen && Time.unscaledTime<menuMessageUntil)settings.Status(menuMessage);
             launcherText.text = DesktopControls.Current != null && DesktopControls.Current.IsDesktopMode
                 ? "설정" : "설정 · Y";
         }
@@ -115,12 +122,39 @@ namespace FruitFlyParenting.Comfort
                 menu.transform.SetParent(null, true);
                 menu.transform.SetPositionAndRotation(viewer.transform.position + viewer.transform.forward * 1.5f, viewer.transform.rotation);
             }
-            else Time.timeScale = previousTimeScale;
+            else { Time.timeScale = previousTimeScale;if(collection!=null)collection.gameObject.SetActive(false); }
             menu.gameObject.SetActive(open); menuShade.gameObject.SetActive(open); launcher.gameObject.SetActive(!open);
             if(open) { Cursor.lockState=CursorLockMode.None;Cursor.visible=true; }
             TransitionView.ConsumeInput();
             chair.ComfortInputBlocked = open;
         }
+        public void OpenCollection()
+        {
+            if(CollectionOpen || adjustingHeight)return;
+            collectionFromSettings=MenuOpen;
+            if(!MenuOpen)SetMenuOpen(true);
+            if(!MenuOpen)return;
+            if(collection==null)
+            {
+                var size=new Vector2(UI.CollectionPanel.Width,UI.CollectionPanel.Height);
+                collection=Board("Collection",new Vector3(0,0,1.5f),size,160);
+                collectionPanel=collection.gameObject.AddComponent<UI.CollectionPanel>();collectionPanel.Build(font,CloseCollection);
+                UI.JournalUI.Adapt(collection,size,Vector2.one*.5f,Vector2.zero);
+            }
+            menu.gameObject.SetActive(false);
+            collection.transform.SetParent(null,true);
+            collection.transform.SetPositionAndRotation(viewer.transform.position+viewer.transform.forward*1.5f,viewer.transform.rotation);
+            collection.gameObject.SetActive(true);collectionPanel.Refresh();TransitionView.ConsumeInput();
+        }
+        public void CloseCollection()
+        {
+            if(!CollectionOpen)return;
+            collection.gameObject.SetActive(false);
+            if(collectionFromSettings)menu.gameObject.SetActive(true);else SetMenuOpen(false);
+            TransitionView.ConsumeInput();
+        }
+        public bool AllowsInterfaceAction(Transform target)
+            => !MenuOpen || (CollectionOpen ? target.IsChildOf(collection.transform):target.IsChildOf(menu.transform));
         public void ChangeTurn(float amount)
         {
             Preferences.turnSpeed += amount; Preferences.Save(preferencesKey); chair.ComfortTurnSpeed = Preferences.turnSpeed;
@@ -210,12 +244,13 @@ namespace FruitFlyParenting.Comfort
         Canvas Board(string name, Vector3 at, Vector2 size, int order) => CorridorUI.Canvas(name, viewer.transform, at, size, .001f, order);
         void BuildUI()
         {
-            launcher = Board("Comfort launcher", new Vector3(-.48f, .34f, 1.5f), new Vector2(120, 42), 100);
+            launcher = Board("Comfort launcher", new Vector3(-.48f, .34f, 1.5f), new Vector2(250, 42), 100);
             launcher.transform.SetParent(transform, false); launcher.transform.localPosition = new Vector3(-.55f, 1.05f, .9f);
             launcher.transform.localScale = Vector3.one * .001f;
-            UI.InterfaceSkin.Button(launcher.transform, "설정", font, "설정", "settings-2", new Vector2(120,42), Vector2.zero, () => SetMenuOpen(true), 2, true, false, 22);
+            UI.InterfaceSkin.Button(launcher.transform, "설정", font, "설정", "settings-2", new Vector2(120,42), new Vector2(65,0), () => SetMenuOpen(true), 2, true, false, 22);
             launcherText = launcher.GetComponentInChildren<Text>();
-            UI.JournalUI.Adapt(launcher, new Vector2(120,42), new Vector2(1,1), new Vector2(-16,-16));
+            UI.InterfaceSkin.Button(launcher.transform,"도감",font,"도감",null,new Vector2(120,42),new Vector2(-65,0),OpenCollection,2,true,false,22);
+            UI.JournalUI.Adapt(launcher, new Vector2(250,42), new Vector2(1,1), new Vector2(-16,-16));
             var menuSize=new Vector2(UI.GameSettingsPanel.Width,UI.GameSettingsPanel.Height);
             menuShade=Board("Settings dim background",new Vector3(0,0,1.7f),new Vector2(6000,6000),149);
             var shade=CorridorUI.Image(menuShade.transform,"Dim background",new Vector2(6000,6000),Vector2.zero,new Color(0,0,0,.6f));
@@ -268,7 +303,7 @@ namespace FruitFlyParenting.Comfort
             if (Current == this) Current = null;
             if (observed != null) observed.Stats.OnStatChanged -= StatChanged;
             menuInput?.Dispose();menuSelect?.Dispose();
-            foreach (var canvas in new[] { menu, menuShade, launcher, feedback, captions, vignetteCanvas, fadeCanvas }) if (canvas != null) Destroy(canvas.gameObject);
+            foreach (var canvas in new[] { menu, collection, menuShade, launcher, feedback, captions, vignetteCanvas, fadeCanvas }) if (canvas != null) Destroy(canvas.gameObject);
             if (vignetteSprite != null) Destroy(vignetteSprite);
             if (vignetteTexture != null) Destroy(vignetteTexture);
         }

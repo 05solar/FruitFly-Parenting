@@ -43,6 +43,7 @@ namespace FruitFlyParenting.UI
                 var label=b.GetComponentInChildren<Text>();label.alignment=TextAnchor.MiddleLeft;label.rectTransform.anchoredPosition=new Vector2(10,0);
                 tabs.Add(b);
             }
+            InterfaceSkin.Button(main,"수집 도감",font,"수집 도감",null,new Vector2(218,46),new Vector2(-421,-238),owner.OpenCollection,2,true,false,22);
             InterfaceSkin.Button(main,"게임 종료",font,"게임 종료",null,new Vector2(218,46),new Vector2(-421,-302),AskQuit,2,true,false,20);
             heading=InterfaceSkin.Label(main,"Category title",font,"",new Vector2(730,50),new Vector2(118,291),29);
             description=InterfaceSkin.Label(main,"Category description",font,"",new Vector2(730,40),new Vector2(118,246),20,InterfaceSkin.Secondary);

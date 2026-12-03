@@ -17,6 +17,7 @@ namespace FruitFlyParenting.Ending
         GameObject gallery;
         Action restart;
         GameState state;
+        string collectedEndingId;
         public string CardText { get; private set; }
         public string GalleryText { get; private set; }
         public string SelectedRoom { get; private set; }
@@ -46,14 +47,21 @@ namespace FruitFlyParenting.Ending
             text=UI.InterfaceSkin.Label(quote,"Result",font,"",new Vector2(280,240),new Vector2(0,-18),26);
             text.resizeTextForBestFit=true;text.resizeTextMinSize=22;text.resizeTextMaxSize=26;
             totals=UI.InterfaceSkin.Label(root,"Totals",font,"",new Vector2(900,36),new Vector2(0,-215),20,UI.InterfaceSkin.Secondary,TextAnchor.MiddleCenter);
-            Button(root,"회고 갤러리",new Vector2(-220,-273),()=>ShowGallery());
-            Button(root,"다시 시작",new Vector2(220,-273),restart);
+            Button(root,"회고 갤러리",new Vector2(-350,-273),()=>ShowGallery());
+            Button(root,"수집 도감",new Vector2(0,-273),()=>
+            {
+                var owner=Comfort.ComfortController.Current;if(owner==null)return;
+                owner.OpenCollection();
+                if(owner.CollectionOpen) { owner.Collection.SelectTab(true);owner.Collection.SelectEntry(CollectionProgress.EndingIndex(collectedEndingId)); }
+            });
+            Button(root,"다시 시작",new Vector2(350,-273),restart);
             selectionHint=UI.InterfaceSkin.Label(root,"Selection hint",font,"",new Vector2(900,28),new Vector2(0,-317),17,UI.InterfaceSkin.Secondary,TextAnchor.MiddleCenter);
             UI.JournalUI.Adapt(root.GetComponent<Canvas>(),new Vector2(1100,780),Vector2.one*.5f,Vector2.zero);
             root.gameObject.SetActive(false);
         }
         public void Show(GameState game,EndingDefinition definition,string childLine)
         {
+            collectedEndingId=definition.endingId;
             state=game; var s=state.FinalYoungAdultSnapshot; var memories=EndingEvaluator.DecisiveExperiences(state.EventLog);
             string experiences=memories.Length==0 ? "수치 변화가 기록된 경험은 아직 없어요." : string.Join("\n",memories.Select((e,i)=>$"{i+1}. {e.label}  ·  S {e.stress:+0.##;-0.##;0} / R {e.rebellion:+0.##;-0.##;0} / T {e.trust:+0.##;-0.##;0}"));
             string hint=Wheelchair.DesktopControls.Current!=null && Wheelchair.DesktopControls.Current.IsDesktopMode ? "아래 버튼을 클릭해 다음 이야기를 선택하세요." : "버튼을 2초 바라보면 선택해요.";

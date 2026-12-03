@@ -36,6 +36,12 @@ namespace FruitFlyParenting.Fly
         Vector3 restPosition;
         AdolescenceCostumeView costume;
         Transform uniform, alternative, flightSignal;
+        string shownOutfit;
+        string announcedOutfit;
+        bool endingAlternative;
+        public string CurrentOutfitId => shownOutfit;
+        public void SetEndingOutfit(bool alternate)
+        { endingAlternative=alternate;if(Visual!=null)FlyOutfitVisual.Select(Visual,OutfitCatalog.ForStage(VisualStage,alternate)); }
         public float TopY
         {
             get
@@ -69,6 +75,7 @@ namespace FruitFlyParenting.Fly
                 if(!storyEffect)r.enabled=false;
             }
             Visual=Instantiate(prefab,parent,false).transform;Visual.name=VisualName;
+            FlyOutfitVisual.Prepare(Visual,stage);
             prefabScale=Visual.localScale;RefreshGrowth();
             Visual.localPosition=new Vector3(0,floorY,0);restPosition=Visual.localPosition;
             if(stage==LifeStage.MiddleAge)Visual.localRotation=Quaternion.Euler(0,180,0);
@@ -94,8 +101,23 @@ namespace FruitFlyParenting.Fly
             float phase=Time.time*(flying ? 24 : speed>.05f ? 18 : 5);
             for(int i=0;i<wings.Length;i++)wings[i].localRotation=Quaternion.Euler(0,0,(i==0 ? -1:1)*Mathf.Sin(phase)*(flying ? 30 : speed>.05f ? 14 : 4));
             Visual.localPosition=restPosition+Vector3.up*(Mathf.Sin(Time.time*(speed>.05f ? 15:3))*(speed>.05f ? .008f:.003f));
-            if(uniform!=null && alternative!=null)
-            { bool hidden=costume!=null && costume.Hidden;uniform.gameObject.SetActive(!hidden);alternative.gameObject.SetActive(hidden); }
+            bool hidden=VisualStage==LifeStage.MiddleAge ? endingAlternative:costume!=null && costume.Hidden;
+            var outfit=OutfitCatalog.ForStage(VisualStage,hidden);
+            if(outfit!=null && shownOutfit!=outfit.Id)
+            {
+                FlyOutfitVisual.Select(Visual,outfit);shownOutfit=outfit.Id;
+            }
+            // Inactive future-room actors and collection previews never award discoveries.
+            var state=Core.GameState.Current;
+            if(actor!=null && state!=null && RoomMatches(state.CurrentRoomId,VisualStage) &&
+                (VisualStage!=LifeStage.Adolescence || state.AdolescenceCostumeCaptured) && outfit!=null && announcedOutfit!=outfit.Id)
+            {
+                announcedOutfit=outfit.Id;
+                bool discovered=Core.CollectionProgress.Current.UnlockOutfit(outfit.Id);
+                Comfort.ComfortController.Announce("의상 변경 · "+outfit.Title+(discovered ? "\n도감에 새 의상을 기록했습니다.":"\n도감에서 자세히 볼 수 있습니다."));
+            }
         }
+        static bool RoomMatches(string room,LifeStage stage)
+            => room==(stage==LifeStage.Infant ? "01_Infant":stage==LifeStage.Childhood ? "03_Childhood":stage==LifeStage.Adolescence ? "04_Adolescence":stage==LifeStage.YoungAdult ? "05_YoungAdult":"");
     }
 }

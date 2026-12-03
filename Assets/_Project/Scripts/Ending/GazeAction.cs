@@ -24,7 +24,8 @@ namespace FruitFlyParenting.Ending
         Image dwellMeter;
         int pressedFrame = -1;
         public static int InputConsumedFrame { get; private set; } = -1;
-        public bool Interactable => interactable && isActiveAndEnabled && Corridor.TransitionView.AllowsInterfaceAction(transform);
+        public bool Interactable => interactable && isActiveAndEnabled && Corridor.TransitionView.AllowsInterfaceAction(transform) &&
+            (Comfort.ComfortController.Current==null || Comfort.ComfortController.Current.AllowsInterfaceAction(transform));
         public float Progress=>Mathf.Clamp01(elapsed/seconds);
         public void Configure(Action callback,Image panel,float duration,bool allowWhilePaused=false,bool allowDwell=true)
         {

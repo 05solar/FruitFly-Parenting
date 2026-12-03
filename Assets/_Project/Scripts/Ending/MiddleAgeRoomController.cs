@@ -84,6 +84,7 @@ namespace FruitFlyParenting.Ending
             letter.SetActive(Result.letterbox!=LetterboxState.Empty); extraLetters.SetActive(Result.letterbox==LetterboxState.Overflowing);
             suitcase.SetActive(Result.suitcase!=SuitcaseState.Absent); suitcase.transform.localRotation=Quaternion.Euler(0,0,Result.suitcase==SuitcaseState.Worn ? 12 : 0);
             key.SetActive(Result.handle==HandleState.Key); child.SetActive(Result.childPresent); magic.SetActive(Result.condition==EndingCondition.MagicPromise);
+            child.GetComponent<Fly.FlyCharacterArt>()?.SetEndingOutfit(Result.condition==EndingCondition.MagicPromise);
             companions.SetActive(Result.condition==EndingCondition.Gang); tickets.SetActive(Result.condition==EndingCondition.Success);
             candle.SetActive(Result.condition==EndingCondition.EmptyBirthday); news.SetActive(Result.condition==EndingCondition.FamousOutside); documents.SetActive(Result.condition==EndingCondition.Debt);
             presentation=gameObject.AddComponent<EndingPresentation>(); presentation.Initialize(font,config.endingGazeSeconds,Restart);
@@ -136,7 +137,12 @@ namespace FruitFlyParenting.Ending
                 CardVisible=true; story.text="";guidance.HideSubtitle();
                 if(debtChoice!=null)debtChoice.SetActive(false);
                 calendar.enabled=false;
+                var collection=CollectionProgress.Current;
+                collection.UnlockEnding(Result.endingId,ChildLine);
+                collection.UnlockOutfit("middleage");
+                if(Result.condition==EndingCondition.MagicPromise)collection.UnlockOutfit("starlight");
                 presentation.Show(GameState.Current,Result,ChildLine);
+                Comfort.ComfortController.Announce("엔딩 수집 · "+Result.title+"\n도감에서 이야기를 다시 읽을 수 있습니다.");
                 GameState.Current.LogEvent(Time.time,RoomId,"ending_card",Result.endingId);
                 new SaveSystem(config).SaveCheckpoint(GameState.Current,"ending_card",CheckpointPath);
                 Debug.Log("ENDING_RESULT_SHOWN: "+Result.endingId);
