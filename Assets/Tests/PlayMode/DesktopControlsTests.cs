@@ -269,6 +269,41 @@ namespace FruitFlyParenting.Tests.PlayMode
             InputSystem.QueueStateEvent(mouse,new MouseState {position=position}.WithButton(MouseButton.Left)); yield return null; yield return null;
             Assert.That(comfort.Preferences.turnSpeed,Is.EqualTo(before-10),"Clicking the same button again must not require moving off it.");
         }
+        [UnityTest] public IEnumerator IdleAndRightButtonReleaseAlwaysFreeTheCursor()
+        {
+            Assert.IsFalse(desktop.Looking);Assert.AreEqual(CursorLockMode.None,Cursor.lockState);
+            Cursor.lockState=CursorLockMode.Confined;Cursor.visible=false;
+            yield return null;yield return null;
+            Assert.AreEqual(CursorLockMode.None,Cursor.lockState);Assert.IsTrue(Cursor.visible);
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=new Vector2(100,100)}.WithButton(MouseButton.Right));
+            yield return null;yield return null;Assert.IsTrue(desktop.Looking);
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=new Vector2(100,100)});
+            yield return null;yield return null;
+            Assert.IsFalse(desktop.Looking);Assert.AreEqual(CursorLockMode.None,Cursor.lockState);Assert.IsTrue(Cursor.visible);
+        }
+        [UnityTest] public IEnumerator FocusLossAndVrSwitchRequireANewRightClick()
+        {
+            var down=new MouseState{position=new Vector2(100,100)}.WithButton(MouseButton.Right);
+            InputSystem.QueueStateEvent(mouse,down);yield return null;yield return null;Assert.IsTrue(desktop.Looking);
+            desktop.SendMessage("OnApplicationFocus",false);
+            Assert.AreEqual(CursorLockMode.None,Cursor.lockState);Assert.IsFalse(desktop.Looking);
+            desktop.SendMessage("OnApplicationFocus",true);yield return null;yield return null;
+            Assert.IsFalse(desktop.Looking,"Held input must not recapture on focus return.");
+            InputSystem.QueueStateEvent(mouse,new MouseState());yield return null;yield return null;
+            InputSystem.QueueStateEvent(mouse,down);yield return null;yield return null;Assert.IsTrue(desktop.Looking);
+            controller=InputSystem.AddDevice<XRController>();yield return null;yield return null;
+            Assert.IsFalse(desktop.Looking);Assert.AreEqual(CursorLockMode.None,Cursor.lockState);
+            InputSystem.RemoveDevice(controller);controller=null;yield return null;yield return null;
+            Assert.IsFalse(desktop.Looking,"Returning from VR must not capture a held button.");
+            desktop.enabled=false;Assert.AreEqual(CursorLockMode.None,Cursor.lockState);Assert.IsTrue(Cursor.visible);
+        }
+        [UnityTest] public IEnumerator RightPressOutsideWindowDoesNotCaptureWhenPointerEnters()
+        {
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=new Vector2(-20,100)}.WithButton(MouseButton.Right));
+            yield return null;yield return null;Assert.IsFalse(desktop.Looking);
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=new Vector2(100,100)}.WithButton(MouseButton.Right));
+            yield return null;yield return null;Assert.IsFalse(desktop.Looking);Assert.AreEqual(CursorLockMode.None,Cursor.lockState);
+        }
         [UnityTest] public IEnumerator MouseToolMakesOnePhysicalContactPerPress()
         {
             var fly=Object.FindObjectsByType<FlyAgent>(FindObjectsInactive.Include).First();

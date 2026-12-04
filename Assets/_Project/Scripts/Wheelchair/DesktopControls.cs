@@ -25,12 +25,10 @@ namespace FruitFlyParenting.Wheelchair
         Vector3 headPosition, handPosition;
         Quaternion headRotation, handRotation;
         bool headWasEnabled, handWasEnabled, tipWasEnabled, stickWasEnabled;
-        bool suppressDrag;
+        bool rightButtonReady;
         float yaw, pitch, reach;
         float equipmentBlend;
         Canvas help;
-        CursorLockMode previousLock;
-        bool previousVisible;
         public static DesktopControls Current { get; private set; }
         public static string MovementLabel => Current != null && Current.IsDesktopMode ? "방향키/WASD" : "왼손 스틱";
         public bool IsDesktopMode { get; private set; }
@@ -74,17 +72,21 @@ namespace FruitFlyParenting.Wheelchair
             if (viewer == null) return;
             SetDesktopMode(!HasXR());
             MoveInput = Vector2.zero;
-            if (!IsDesktopMode) return;
+            if (!IsDesktopMode) { ReleaseMouseLook(); return; }
             bool focused = Application.isFocused || Application.isBatchMode;
             var mouse = Mouse.current; var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) suppressDrag = true;
-            if (mouse == null || !mouse.rightButton.isPressed) suppressDrag = false;
-            bool looking = focused && !ComfortController.IsPaused && !Corridor.TransitionView.HistoryVisible && mouse != null && mouse.rightButton.isPressed && !suppressDrag;
-            if (Looking != looking)
+            bool canLook=focused && !ComfortController.IsPaused && !Corridor.TransitionView.HistoryVisible && mouse!=null;
+            bool escape=keyboard!=null && keyboard.escapeKey.wasPressedThisFrame;
+            if(!canLook || escape)ReleaseMouseLook();
+            else
             {
-                Looking = looking;
-                Cursor.lockState = looking ? CursorLockMode.Locked : CursorLockMode.None;
-                Cursor.visible = !looking;
+                if(!mouse.rightButton.isPressed){Looking=false;rightButtonReady=true;}
+                // Focus changes can leave a held button in the input state. Only a new
+                // press inside the client area may capture the cursor; never held state alone.
+                if(rightButtonReady && mouse.rightButton.wasPressedThisFrame &&
+                    new Rect(0,0,Screen.width,Screen.height).Contains(mouse.position.ReadValue()))
+                {Looking=true;rightButtonReady=false;}
+                ApplyCursorState();
             }
             if (focused && chair.enabled && !chair.ComfortInputBlocked && Time.timeScale > 0 && keyboard != null)
             {
@@ -171,7 +173,6 @@ namespace FruitFlyParenting.Wheelchair
             IsDesktopMode = desktop;
             if (desktop)
             {
-                previousLock = Cursor.lockState; previousVisible = Cursor.visible;
                 headPosition = viewer.transform.localPosition; headRotation = viewer.transform.localRotation;
                 yaw = pitch = reach = 0;
                 if (headTracking != null) { headWasEnabled = headTracking.enabled; headTracking.enabled = false; }
@@ -179,7 +180,6 @@ namespace FruitFlyParenting.Wheelchair
                 if (handTracking != null) { handWasEnabled = handTracking.enabled; handTracking.enabled = false; }
                 if (tip != null) { tipWasEnabled = tip.enabled; tip.enabled = false; }
                 if (stick != null) { stickWasEnabled = stick.enabled; stick.enabled = false; }
-                Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             }
             else
             {
@@ -190,8 +190,8 @@ namespace FruitFlyParenting.Wheelchair
                 if (handTracking != null) handTracking.enabled = handWasEnabled;
                 if (tip != null) tip.enabled = tipWasEnabled;
                 if (stick != null) stick.enabled = stickWasEnabled;
-                Cursor.lockState = previousLock; Cursor.visible = previousVisible;
             }
+            ReleaseMouseLook();
             if (help != null) help.gameObject.SetActive(desktop);
             Debug.Log(desktop ? "Input mode: desktop keyboard/mouse." : "Input mode: XR tracking/controllers.");
         }
@@ -206,9 +206,18 @@ namespace FruitFlyParenting.Wheelchair
         void OnDisable()
         {
             if (IsDesktopMode && viewer != null) SetDesktopMode(false);
+            ReleaseMouseLook();
             if (Current == this) Current = null;
         }
         void OnEnable() { if (viewer != null) Current = this; }
-        void OnDestroy() { if (help != null) Destroy(help.gameObject); }
+        void ApplyCursorState()
+        {
+            Cursor.lockState=Looking ? CursorLockMode.Locked:CursorLockMode.None;
+            Cursor.visible=!Looking;
+        }
+        void ReleaseMouseLook(){Looking=false;rightButtonReady=false;ApplyCursorState();}
+        void OnApplicationFocus(bool focused){if(!focused)ReleaseMouseLook();}
+        void OnApplicationPause(bool paused){if(paused)ReleaseMouseLook();}
+        void OnDestroy() { ReleaseMouseLook(); if (help != null) Destroy(help.gameObject); }
     }
 }

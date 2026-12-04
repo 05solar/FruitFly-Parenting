@@ -64,6 +64,9 @@ namespace FruitFlyParenting.Editor
         static void BuildTo(string output)
         {
             PlayerSettings.runInBackground = true;
+            PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=800;
+            PlayerSettings.resizableWindow=true;
             var scenes=EditorBuildSettings.scenes.Where(s=>s.enabled).Select(s=>s.path).ToArray();
             foreach(var path in scenes)
             {

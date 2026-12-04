@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-04",
+  "request": "게임 실행 후 마우스가 창 밖으로 나가지 않는 문제",
+  "findings": [
+    "Mouse look was based on held-button state rather than a fresh in-window press",
+    "Focus loss had no explicit release handler",
+    "Leaving desktop mode restored an earlier cursor lock state",
+    "Default player setting was fullscreen"
+  ],
+  "changes": [
+    "Unlock/show cursor while idle and in XR",
+    "Capture only on a new in-window right press after observing a released button",
+    "Release on right-up, Escape, focus loss, pause, XR transition and disable/destroy",
+    "Do not restore stale lock state",
+    "Default 1280x800 resizable window"
+  ],
+  "tests": {
+    "result": "Passed",
+    "passed": 12,
+    "failed": 0,
+    "results": "Logs/cursor-release-tests.xml"
+  },
+  "windowsVerification": {
+    "processId": 59936,
+    "windowedLaunchWithoutScreenArguments": true,
+    "checks": [
+      {
+        "phase": "startup",
+        "outsideReached": true,
+        "cursorX": 1958,
+        "clipWidth": 5320,
+        "clipHeight": 2279
+      },
+      {
+        "phase": "after left click",
+        "outsideReached": true,
+        "cursorX": 1958,
+        "clipWidth": 5320,
+        "clipHeight": 2279
+      },
+      {
+        "phase": "after right release",
+        "outsideReached": true,
+        "cursorX": 1958,
+        "clipWidth": 5320,
+        "clipHeight": 2279
+      },
+      {
+        "phase": "Escape during right drag",
+        "outsideReached": true,
+        "cursorX": 1958,
+        "clipWidth": 5320,
+        "clipHeight": 2279
+      }
+    ],
+    "method": "GetClipCursor and SetCursorPos/GetCursorPos outside window; right-drag capture separately confirmed. Cursor position sampled immediately to avoid subsequent pointer movement."
+  },
+  "build": {
+    "result": "Succeeded",
+    "path": "Builds/ConsoleGrip/FruitFlyParenting.exe",
+    "log": "Logs/build-cursor-release.log",
+    "assemblySha256": "1c9d6831d2a8901e78e55c9a0e3ee267720d757f5073a6401408b6fab7f5a585"
+  }
+}
